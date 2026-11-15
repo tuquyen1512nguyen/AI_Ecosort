@@ -11,7 +11,9 @@ import {
   AlertTriangle, 
   ArrowRight, 
   TreePine,
-  Trophy
+  Trophy,
+  MapPin,
+  Compass
 } from "lucide-react";
 
 /**
@@ -328,6 +330,67 @@ export default function Home() {
               <strong>Ví dụ tiêu biểu:</strong> Pin, bóng đèn huỳnh quang, bình xịt nén, chai lọ hóa chất.
             </div>
           </div>
+        </div>
+      </section>
+
+      {/* EcoMap Highlight Section */}
+      <section style={{ margin: "3.5rem 0" }}>
+        <div
+          className="glass-card card-interactive banner-card"
+          style={{
+            background: "linear-gradient(135deg, rgba(6, 182, 212, 0.12) 0%, rgba(16, 185, 129, 0.08) 100%)",
+            border: "1px solid rgba(6, 182, 212, 0.3)",
+          }}
+        >
+          <div className="banner-content-wrapper">
+            <div
+              style={{
+                width: "56px",
+                height: "56px",
+                borderRadius: "16px",
+                background: "rgba(6, 182, 212, 0.18)",
+                color: "var(--accent-cyan)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                flexShrink: 0,
+                boxShadow: "0 0 25px rgba(6, 182, 212, 0.25)",
+              }}
+            >
+              <MapPin size={28} />
+            </div>
+
+            <div>
+              <div style={{ display: "inline-flex", alignItems: "center", gap: "0.35rem", fontSize: "0.78rem", fontWeight: 700, color: "var(--accent-cyan)", marginBottom: "0.25rem" }}>
+                <span>📍 MỚI: BẢN ĐỒ SỐ TOÀN QUỐC</span>
+                <span>•</span>
+                <span>TÍCH HỢP CHỈ ĐƯỜNG GPS</span>
+              </div>
+              <h3 style={{ fontSize: "clamp(1.2rem, 3vw, 1.45rem)", fontWeight: 800, marginBottom: "0.35rem" }}>
+                Bản Đồ Trạm Thu Gom & Tái Chế Thông Minh (EcoMap)
+              </h3>
+              <p style={{ color: "var(--text-muted)", fontSize: "0.9rem", lineHeight: 1.55, margin: 0 }}>
+                Bạn có pin hỏng, vỏ chai, đồ điện tử cũ hay rác nguy hại? Tra cứu ngay trạm thu hồi, vựa ve chai uy tín hoặc trạm đổi rác lấy quà gần bạn nhất và nhận ngay <strong>+15 Eco-points</strong> khi check-in!
+              </p>
+            </div>
+          </div>
+
+          <Link to="/map" className="banner-btn-link">
+            <button
+              className="btn-primary banner-btn"
+              style={{
+                padding: "0.85rem 1.85rem",
+                borderRadius: "12px",
+                fontSize: "0.95rem",
+                fontWeight: 700,
+                background: "linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)",
+                boxShadow: "0 4px 18px rgba(6, 182, 212, 0.35)",
+              }}
+            >
+              <Compass size={18} />
+              Khám Phá EcoMap
+            </button>
+          </Link>
         </div>
       </section>
 

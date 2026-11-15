@@ -120,8 +120,12 @@ export default function Navbar({ user }) {
                 AI
               </span>
             </div>
-            <div className="brand-subtitle" style={{ fontSize: "0.68rem", color: "var(--text-muted)", marginTop: "-2px" }}>
-              Phân Loại Rác Thông Minh
+            <div className="brand-subtitle" style={{ fontSize: "0.68rem", color: "var(--text-muted)", marginTop: "-2px", display: "flex", alignItems: "center", gap: "0.35rem" }}>
+              <span>Phân Loại Rác Thông Minh</span>
+              <span style={{ display: "inline-flex", alignItems: "center", gap: "0.2rem", fontSize: "0.62rem", color: "var(--primary-light)", background: "rgba(16, 185, 129, 0.12)", padding: "0.1rem 0.35rem", borderRadius: "4px", border: "1px solid rgba(16, 185, 129, 0.25)" }}>
+                <span style={{ width: "5px", height: "5px", borderRadius: "50%", background: "#10b981", animation: "statusBlink 1.5s infinite" }} />
+                <span>v8n Ready</span>
+              </span>
             </div>
           </div>
         </Link>
