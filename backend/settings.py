@@ -22,16 +22,21 @@ WEBCAM_PATH = int(os.getenv("WEBCAM_PATH", "0"))
 # Thư mục tạm xử lý ảnh
 UPLOAD_DIR = os.getenv("UPLOAD_DIR", os.path.join(BASE_DIR, "uploads"))
 
-# 5 Nhãn rác Tái chế
+# 5 Nhãn rác Tái chế (kèm hỗ trợ dataset 10 lớp mới)
 RECYCLABLE = [
     "cardboard_box",
     "can",
     "plastic_bottle_cap",
     "plastic_bottle",
     "reuseable_paper",
+    "cardboard",
+    "glass",
+    "metal",
+    "paper",
+    "plastic",
 ]
 
-# 11 Nhãn rác Không tái chế / Sinh hoạt
+# 11 Nhãn rác Không tái chế / Sinh hoạt (kèm hỗ trợ dataset 10 lớp mới)
 NON_RECYCLABLE = [
     "plastic_bag",
     "scrap_paper",
@@ -44,6 +49,10 @@ NON_RECYCLABLE = [
     "scrap_plastic",
     "cardboard_bowl",
     "plastic_cultery",
+    "biological",
+    "clothes",
+    "shoes",
+    "trash",
 ]
 
 # 6 Nhãn rác Nguy hại
@@ -80,10 +89,31 @@ VIETNAMESE_NAMES = {
     "chemical_plastic_gallon": "Can Nhựa Hóa Chất",
     "light_bulb": "Bóng Đèn Huỳnh Quang / LED",
     "paint_bucket": "Thùng Vỏ Sơn Tường",
+    # 10 Nhãn mới từ mô hình huấn luyện
+    "cardboard": "Bìa / Thùng Carton",
+    "glass": "Chai Lọ Thủy Tinh",
+    "metal": "Đồ Kim Loại / Lon",
+    "paper": "Giấy Báo / Giấy In Tái Chế",
+    "plastic": "Đồ Nhựa Tái Chế",
+    "biological": "Rác Hữu Cơ / Thực Phẩm",
+    "clothes": "Quần Áo / Vải Vóc Cũ",
+    "shoes": "Giày Dép Cũ",
+    "trash": "Rác Sinh Hoạt Chung",
 }
 
 # Hướng dẫn xử lý chi tiết theo từng loại vật thể cụ thể
 CLASS_SPECIFIC_GUIDES = {
+    # 10 Nhãn mới từ mô hình huấn luyện
+    "cardboard": "Gấp phẳng, giữ khô ráo, loại bỏ băng keo dính và bỏ vào thùng rác tái chế.",
+    "glass": "Rửa sạch cặn bẩn, cẩn thận tránh làm vỡ vụn và bỏ vào thùng rác tái chế hoặc giao vựa ve chai.",
+    "metal": "Tráng sạch cặn thừa, bóp dẹp nếu có thể và bỏ vào thùng rác tái chế.",
+    "paper": "Giữ giấy khô ráo, tránh dính dầu mỡ hoặc nước bẩn, xếp gọn và đưa vào thùng tái chế.",
+    "plastic": "Đổ sạch nước/thức ăn thừa, tráng sơ, bóp dẹp thân chai và đưa vào thùng rác tái chế.",
+    "biological": "Rác thải hữu cơ/thức ăn thừa dễ phân hủy, bỏ vào thùng rác hữu cơ hoặc ủ làm phân compost cho cây trồng.",
+    "clothes": "Quần áo, vải vóc cũ không còn sử dụng được bỏ vào thùng rác sinh hoạt hoặc quyên góp tái sử dụng nếu còn lành lặn.",
+    "shoes": "Giày dép cũ hư hỏng làm từ cao su/da/nhựa tổng hợp khó tái chế, vui lòng bỏ vào thùng rác sinh hoạt.",
+    "trash": "Rác sinh hoạt vô cơ khó phân hủy và khó tái chế, bỏ vào thùng rác sinh hoạt thông thường.",
+    # 22 Nhãn chuẩn cũ
     "cardboard_box": "Tháo gỡ băng dính kim loại/nilon, gấp phẳng thùng carton để tiết kiệm diện tích và bỏ vào thùng tái chế.",
     "can": "Rửa sạch cặn đồ uống hoặc thực phẩm thừa, bóp dẹp để tiết kiệm diện tích và bỏ vào thùng rác tái chế.",
     "plastic_bottle": "Đổ sạch chất lỏng thừa, tháo nhãn nilon nếu có, bóp dẹp thân chai và bỏ vào thùng rác tái chế.",

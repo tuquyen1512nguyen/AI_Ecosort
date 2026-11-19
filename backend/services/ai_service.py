@@ -103,6 +103,7 @@ async def predict_waste_image(upload_file, conf_threshold: float = None):
     detections = []
     for result in results:
         boxes = result.boxes
+        # 1. Trường hợp mô hình Phát Hiện Vật Thể (YOLOv8 Detection với Bounding Box)
         if boxes is not None and len(boxes) > 0:
             for box in boxes:
                 cls_id = int(box.cls[0].item() if hasattr(box.cls[0], 'item') else box.cls[0])
@@ -124,6 +125,24 @@ async def predict_waste_image(upload_file, conf_threshold: float = None):
                     "guide": guide,
                     "box": [round(c, 1) for c in xyxy] if xyxy else []
                 })
+        # 2. Trường hợp mô hình Phân Loại Ảnh (YOLOv8 Classification)
+        elif hasattr(result, 'probs') and result.probs is not None:
+            top1_id = int(result.probs.top1)
+            conf_val = result.probs.top1conf
+            conf = float(conf_val.item() if hasattr(conf_val, 'item') else conf_val) * 100
+            cls_name = model.names.get(top1_id, f"class_{top1_id}")
+            waste_type, color, guide = classify_waste_type(cls_name)
+            vn_name = settings.VIETNAMESE_NAMES.get(cls_name, cls_name)
+
+            detections.append({
+                "class": cls_name,
+                "vietnamese_name": vn_name,
+                "type": waste_type,
+                "confidence": round(conf, 2),
+                "color": color,
+                "guide": guide,
+                "box": []
+            })
 
     if not detections:
         return {
