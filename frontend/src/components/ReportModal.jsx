@@ -23,6 +23,11 @@ export const WASTE_CLASSES = [
   { id: "plastic_bottle", name: "Chai Nhựa (PET/HDPE)", category: "RECYCLABLE", group: "Rác Tái Chế" },
   { id: "plastic_bottle_cap", name: "Nắp Chai Nhựa", category: "RECYCLABLE", group: "Rác Tái Chế" },
   { id: "reuseable_paper", name: "Giấy Vở / Giấy In Tái Chế", category: "RECYCLABLE", group: "Rác Tái Chế" },
+  { id: "cardboard", name: "Bìa Carton", category: "RECYCLABLE", group: "Rác Tái Chế" },
+  { id: "glass", name: "Chai Lọ Thủy Tinh", category: "RECYCLABLE", group: "Rác Tái Chế" },
+  { id: "metal", name: "Đồ Kim Loại / Lon", category: "RECYCLABLE", group: "Rác Tái Chế" },
+  { id: "paper", name: "Giấy Báo / Giấy Tái Chế", category: "RECYCLABLE", group: "Rác Tái Chế" },
+  { id: "plastic", name: "Đồ Nhựa Tái Chế", category: "RECYCLABLE", group: "Rác Tái Chế" },
 
   { id: "plastic_bag", name: "Túi Nilon Sinh Hoạt", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
   { id: "plastic_box", name: "Hộp Xốp / Hộp Cơm", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
@@ -35,6 +40,10 @@ export const WASTE_CLASSES = [
   { id: "cardboard_bowl", name: "Tô Giấy Đựng Thức Ăn", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
   { id: "stick", name: "Que Gỗ / Que Kem", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
   { id: "scrap_plastic", name: "Mảnh Nhựa Vỡ Vụn", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
+  { id: "biological", name: "Rác Hữu Cơ / Thực Phẩm", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
+  { id: "clothes", name: "Quần Áo / Vải Vóc Cũ", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
+  { id: "shoes", name: "Giày Dép Cũ", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
+  { id: "trash", name: "Rác Sinh Hoạt Chung", category: "NON_RECYCLABLE", group: "Rác Sinh Hoạt" },
 
   { id: "battery", name: "Pin Gia Dụng (AA/AAA)", category: "HAZARDOUS", group: "Rác Nguy Hại" },
   { id: "chemical_spray_can", name: "Bình Xịt Khí Nén / Côn Trùng", category: "HAZARDOUS", group: "Rác Nguy Hại" },

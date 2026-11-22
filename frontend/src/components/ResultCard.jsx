@@ -42,6 +42,16 @@ const VIETNAMESE_NAMES = {
   chemical_plastic_gallon: "Can Nhựa Hóa Chất",
   light_bulb: "Bóng Đèn Huỳnh Quang / LED",
   paint_bucket: "Thùng Vỏ Sơn Tường",
+  // 10 Nhãn từ mô hình AI tự huấn luyện
+  cardboard: "Bìa / Thùng Carton",
+  glass: "Chai Lọ Thủy Tinh",
+  metal: "Đồ Kim Loại / Lon",
+  paper: "Giấy Báo / Giấy In Tái Chế",
+  plastic: "Đồ Nhựa Tái Chế",
+  biological: "Rác Hữu Cơ / Thực Phẩm",
+  clothes: "Quần Áo / Vải Vóc Cũ",
+  shoes: "Giày Dép Cũ",
+  trash: "Rác Sinh Hoạt Chung",
 };
 
 /**
@@ -94,8 +104,8 @@ export default function ResultCard({ result, loading, onReset, user }) {
 
   if (!result) return null;
 
-  const { class: className, type, confidence, color, guide } = result;
-  const vietnameseName = VIETNAMESE_NAMES[className] || className;
+  const { class: className, type, confidence, color, guide, vietnamese_name } = result;
+  const vietnameseName = vietnamese_name || VIETNAMESE_NAMES[className] || className;
 
   // Xác định cấu hình theo loại rác
   const categoryConfig = {

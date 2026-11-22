@@ -229,6 +229,67 @@ const WASTE_CATALOG = [
     guide: "Tồn dư dung môi kim loại nặng; không dùng chứa nước ăn, giao cơ sở chuyên trách.",
     tip: "Để sơn thừa khô hoàn toàn thành mảng đặc trước khi giao điểm thu hồi."
   },
+  // Nhóm mở rộng từ tập dữ liệu mới
+  {
+    id: 22,
+    class: "glass",
+    name: "Chai lọ thủy tinh",
+    type: "RECYCLABLE",
+    badge: "Tái chế",
+    decomposition: "~1 triệu năm",
+    guide: "Rửa sạch cặn bẩn bên trong, tránh va đập vỡ vụn và bỏ vào thùng tái chế hoặc bán ve chai.",
+    tip: "Thủy tinh có thể tái chế vô hạn lần mà không làm suy giảm chất lượng vật liệu."
+  },
+  {
+    id: 23,
+    class: "metal",
+    name: "Đồ kim loại / Phế liệu sắt thép",
+    type: "RECYCLABLE",
+    badge: "Tái chế",
+    decomposition: "~50 - 500 năm",
+    guide: "Rửa sạch, ép xẹp nếu có thể, gom chung vào bao tái chế hoặc chuyển giao vựa thu mua.",
+    tip: "Kim loại là tài nguyên tái chế có giá trị kinh tế và tiết kiệm năng lượng cao nhất."
+  },
+  {
+    id: 24,
+    class: "clothes",
+    name: "Quần áo / Vải vóc cũ hỏng",
+    type: "NON_RECYCLABLE",
+    badge: "Rác sinh hoạt",
+    decomposition: "~20 - 200 năm",
+    guide: "Vải rách nát bỏ vào thùng rác sinh hoạt. Nếu quần áo còn lành lặn, hãy quyên góp từ thiện.",
+    tip: "Có thể cắt làm giẻ lau nhà hoặc tái chế thành túi vải tote thủ công."
+  },
+  {
+    id: 25,
+    class: "shoes",
+    name: "Giày dép cũ hỏng",
+    type: "NON_RECYCLABLE",
+    badge: "Rác sinh hoạt",
+    decomposition: "~25 - 80 năm",
+    guide: "Cấu tạo từ cao su, da nhân tạo và keo dán phức hợp, cần bỏ vào thùng rác sinh hoạt.",
+    tip: "Vệ sinh sạch trước khi thải bỏ để tránh bốc mùi hôi."
+  },
+  {
+    id: 26,
+    class: "biological",
+    name: "Rác hữu cơ / Thức ăn thừa",
+    type: "NON_RECYCLABLE",
+    badge: "Rác sinh hoạt",
+    decomposition: "~1 - 4 tuần",
+    guide: "Vắt ráo nước thừa trước khi cho vào túi rác hữu cơ hoặc ủ phân vi sinh bón cây.",
+    tip: "Ủ phân compost từ thức ăn thừa giúp giảm 50% khối lượng rác thải sinh hoạt gia đình."
+  },
+  {
+    id: 27,
+    class: "trash",
+    name: "Rác sinh hoạt hỗn hợp",
+    type: "NON_RECYCLABLE",
+    badge: "Rác sinh hoạt",
+    decomposition: "Tùy thành phần",
+    guide: "Buộc chặt miệng bao rác và bỏ vào thùng chứa rác sinh hoạt đúng giờ thu gom đô thị.",
+    tip: "Phân loại trước khi vứt giúp công nhân môi trường xử lý an toàn và nhanh chóng hơn."
+  },
 ];
 
 /**

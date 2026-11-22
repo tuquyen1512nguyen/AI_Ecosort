@@ -2,9 +2,9 @@ import React, { useRef, useState } from "react";
 import { UploadCloud, Image as ImageIcon, X, Sparkles, Check } from "lucide-react";
 
 /**
- * Tạo File ảnh mẫu từ SVG cho việc thử nghiệm nhanh
+ * Tạo File ảnh mẫu dạng JPEG từ SVG qua Canvas cho việc thử nghiệm nhanh
  */
-function createSampleImageFile(type) {
+function createSampleImageFile(type, callback) {
   let svgContent = "";
   let fileName = "";
 
@@ -68,8 +68,27 @@ function createSampleImageFile(type) {
     </svg>`;
   }
 
-  const blob = new Blob([svgContent], { type: "image/svg+xml" });
-  return new File([blob], fileName, { type: "image/svg+xml" });
+  // Render SVG sang Canvas để tạo tệp JPEG chuẩn mà Backend PIL/OpenCV đọc được 100%
+  const img = new window.Image();
+  const svgBlob = new Blob([svgContent], { type: "image/svg+xml;charset=utf-8" });
+  const url = URL.createObjectURL(svgBlob);
+  img.onload = () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 600;
+    canvas.height = 600;
+    const ctx = canvas.getContext("2d");
+    ctx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    canvas.toBlob((blob) => {
+      const file = new File([blob], fileName, { type: "image/jpeg" });
+      callback(file);
+    }, "image/jpeg", 0.95);
+  };
+  img.onerror = () => {
+    const fallbackBlob = new Blob([svgContent], { type: "image/jpeg" });
+    callback(new File([fallbackBlob], fileName, { type: "image/jpeg" }));
+  };
+  img.src = url;
 }
 
 /**
@@ -104,8 +123,9 @@ export default function UploadCard({ onFileSelect, previewUrl, selectedFileName 
   };
 
   const handleSelectSample = (sampleType) => {
-    const file = createSampleImageFile(sampleType);
-    onFileSelect(file);
+    createSampleImageFile(sampleType, (file) => {
+      onFileSelect(file);
+    });
   };
 
   return (

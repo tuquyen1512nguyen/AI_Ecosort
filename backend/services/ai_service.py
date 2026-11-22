@@ -2,6 +2,10 @@ import os
 import settings
 from services.image_service import decode_image_bytes
 
+# Cấu hình YOLO chạy hoàn toàn offline, tránh nghẽn mạng tải font lúc khởi động
+os.environ["YOLO_OFFLINE"] = "True"
+os.environ["YOLO_VERBOSE"] = "False"
+
 # Biến toàn cục lưu trữ mô hình YOLOv8 đã tải
 _model = None
 
