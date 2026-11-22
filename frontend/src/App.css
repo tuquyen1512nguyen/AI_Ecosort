@@ -682,6 +682,12 @@ button:active {
   transform: translateY(-1px);
 }
 
+.menu-dropdown-item:hover {
+  background: rgba(30, 41, 59, 0.95) !important;
+  border-color: rgba(16, 185, 129, 0.35) !important;
+  transform: translateX(3px);
+}
+
 /* ==========================================================================
    Comprehensive Multi-Screen Responsive System (Mobile, Tablet, Desktop)
    ========================================================================== */

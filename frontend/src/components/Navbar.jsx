@@ -14,13 +14,13 @@ import {
   Menu, 
   X,
   User,
-  Trophy,
   ShieldCheck,
   MapPin
 } from "lucide-react";
 
 /**
- * Modern Glassmorphism Navbar with Mobile Drawer & Active Indicators
+ * Modern Glassmorphism Navbar - Thanh Menu Điều Hướng Chuẩn Mực
+ * Giữ nguyên đầy đủ 6 chức năng cốt lõi (Đã loại bỏ Trắc Nghiệm theo yêu cầu)
  */
 export default function Navbar({ user }) {
   const navigate = useNavigate();
@@ -36,11 +36,11 @@ export default function Navbar({ user }) {
     }
   };
 
+  // Toàn bộ 6 chức năng cốt lõi được giữ nguyên 100%
   const navLinks = [
     { to: "/scan", label: "Quét Rác AI", icon: <Scan size={18} /> },
     { to: "/map", label: "Bản Đồ Trạm", icon: <MapPin size={18} /> },
     { to: "/guide", label: "Cẩm Nang", icon: <BookOpen size={18} /> },
-    { to: "/quiz", label: "Trắc Nghiệm", icon: <Trophy size={18} /> },
     { to: "/history", label: "Lịch Sử", icon: <History size={18} /> },
     { to: "/statistics", label: "Thống Kê", icon: <BarChart3 size={18} /> },
     { to: "/admin", label: "Quản Trị AI", icon: <ShieldCheck size={18} /> },
@@ -130,11 +130,11 @@ export default function Navbar({ user }) {
           </div>
         </Link>
 
-        {/* Desktop Nav Links */}
+        {/* Desktop Nav Links - Toàn bộ 6 chức năng hiển thị trực tiếp trên thanh menu */}
         <div
           style={{
             display: "none",
-            gap: "0.5rem",
+            gap: "0.45rem",
             alignItems: "center",
           }}
           className="desktop-nav-container"
@@ -155,11 +155,12 @@ export default function Navbar({ user }) {
                 color: isActive ? "#ffffff" : "var(--text-muted)",
                 background: isActive ? "rgba(16, 185, 129, 0.15)" : "transparent",
                 border: isActive ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid transparent",
+                boxShadow: isActive ? "0 0 12px rgba(16, 185, 129, 0.2)" : "none",
                 transition: "all 0.2s ease",
               })}
             >
               {link.icon}
-              {link.label}
+              <span>{link.label}</span>
             </NavLink>
           ))}
         </div>
@@ -279,7 +280,7 @@ export default function Navbar({ user }) {
           )}
         </div>
 
-        {/* Mobile Hamburger Toggle Button */}
+        {/* Mobile Toggle Button */}
         <button
           className="mobile-toggle-btn"
           onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
@@ -306,10 +307,14 @@ export default function Navbar({ user }) {
             padding: "1rem 1.5rem 1.5rem 1.5rem",
             display: "flex",
             flexDirection: "column",
-            gap: "0.75rem",
+            gap: "0.6rem",
             animation: "fadeIn 0.25s ease-out",
           }}
         >
+          <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--primary-light)", textTransform: "uppercase", letterSpacing: "0.06em", paddingBottom: "0.4rem", borderBottom: "1px solid var(--border-color)" }}>
+            Menu Chức Năng Hệ Thống
+          </div>
+
           {navLinks.map((link) => (
             <NavLink
               key={link.to}
@@ -321,7 +326,7 @@ export default function Navbar({ user }) {
                 gap: "0.75rem",
                 padding: "0.75rem 1rem",
                 borderRadius: "8px",
-                fontSize: "1rem",
+                fontSize: "0.95rem",
                 color: isActive ? "#ffffff" : "var(--text-muted)",
                 background: isActive ? "rgba(16, 185, 129, 0.15)" : "transparent",
                 border: isActive ? "1px solid rgba(16, 185, 129, 0.3)" : "1px solid transparent",
@@ -398,7 +403,7 @@ export default function Navbar({ user }) {
                       border: "1px solid var(--border-color)",
                     }}
                   >
-                    <LogIn size={18} />
+                    <LogIn size={16} />
                     Đăng Nhập
                   </button>
                 </Link>

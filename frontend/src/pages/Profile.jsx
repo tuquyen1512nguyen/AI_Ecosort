@@ -440,10 +440,10 @@ export default function Profile({ user }) {
       progress: stats.hazardousCount >= 1 ? "100%" : "0%",
     },
     {
-      id: "quiz_pro",
-      title: "Thông Thái Môi Trường",
+      id: "eco_expert",
+      title: "Chuyên Gia Phân Loại",
       icon: "🧠",
-      desc: "Hoàn thành bài trắc nghiệm sống xanh với điểm số xuất sắc",
+      desc: "Nắm vững quy chuẩn và phân loại rác chính xác đạt từ 60 điểm Eco-points trở lên",
       unlocked: stats.ecoPoints >= 60,
       progress: `${Math.min(100, Math.round((stats.ecoPoints / 60) * 100))}%`,
     },

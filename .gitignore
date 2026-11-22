@@ -17,6 +17,8 @@ backend/uploads/*
 !backend/uploads/.gitkeep
 uploads/*
 !uploads/.gitkeep
+backend/weights/*_old.pt
+backend/weights/*.old.pt
 
 # Build outputs
 frontend/dist/
