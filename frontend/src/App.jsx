@@ -2,11 +2,12 @@ import React, { useEffect, useState } from "react";
 import { Routes, Route, Link } from "react-router-dom";
 import { onAuthStateChanged } from "firebase/auth";
 import { auth } from "./firebase";
-import { Leaf, Heart, Shield, Cpu, ExternalLink } from "lucide-react";
+import { Leaf, Heart, Shield, Cpu, ExternalLink, Crown, LogIn } from "lucide-react";
 
 // Components
 import Navbar from "./components/Navbar";
 import ScrollToTop from "./components/ScrollToTop";
+import AdminRoute from "./components/AdminRoute";
 
 // Pages
 import Home from "./pages/Home";
@@ -18,11 +19,13 @@ import Login from "./pages/Login";
 import Register from "./pages/Register";
 import Profile from "./pages/Profile";
 import AdminDashboard from "./pages/AdminDashboard";
-import AdminFeedback from "./pages/AdminFeedback";
 import EcoMap from "./pages/EcoMap";
 
+// Utilities
+import { getUserRole, isAdminUser, getRoleBadgeConfig } from "./utils/authRoles";
+
 /**
- * Ứng Dụng Chính - App Router & Layout Shell
+ * Ứng Dụng Chính - App Router & Layout Shell với Phân Quyền Đa Cấp (Guest / User / Admin)
  */
 export default function App() {
   const [user, setUser] = useState(null);
@@ -37,6 +40,10 @@ export default function App() {
 
     return () => unsubscribe();
   }, []);
+
+  const role = getUserRole(user);
+  const isAdmin = isAdminUser(user);
+  const roleConfig = getRoleBadgeConfig(role);
 
   if (authChecking) {
     return (
@@ -67,7 +74,7 @@ export default function App() {
           <Leaf size={28} />
         </div>
         <p style={{ color: "var(--text-muted)", fontSize: "0.95rem" }}>
-          Đang khởi tạo ứng dụng EcoSort AI...
+          Đang khởi tạo hệ thống EcoSort AI...
         </p>
       </div>
     );
@@ -75,29 +82,62 @@ export default function App() {
 
   return (
     <div style={{ display: "flex", flexDirection: "column", minHeight: "100vh" }}>
-      {/* Thanh điều hướng toàn cục */}
+      {/* Thanh điều hướng toàn cục - Phân quyền trực quan Guest / User / Admin */}
       <Navbar user={user} />
 
-      {/* Bộ định tuyến các trang */}
+      {/* Bộ định tuyến các trang kèm kiểm soát quyền truy cập */}
       <main style={{ flex: 1 }}>
         <Routes>
+          {/* Nhóm công khai (Public) */}
           <Route path="/" element={<Home />} />
           <Route path="/scan" element={<Scan user={user} />} />
-          <Route path="/history" element={<History user={user} />} />
-          <Route path="/statistics" element={<Statistics user={user} />} />
-          <Route path="/guide" element={<Guide />} />
           <Route path="/map" element={<EcoMap user={user} />} />
-          <Route path="/profile" element={<Profile user={user} />} />
-          <Route path="/admin" element={<AdminDashboard user={user} defaultTab="overview" />} />
-          <Route path="/admin/feedback" element={<AdminDashboard user={user} defaultTab="feedback" />} />
-          <Route path="/admin/users" element={<AdminDashboard user={user} defaultTab="users" />} />
-          <Route path="/admin/classes" element={<AdminDashboard user={user} defaultTab="classes" />} />
+          <Route path="/guide" element={<Guide />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+
+          {/* Nhóm người dùng (User & Admin) */}
+          <Route path="/history" element={<History user={user} />} />
+          <Route path="/statistics" element={<Statistics user={user} />} />
+          <Route path="/profile" element={<Profile user={user} />} />
+
+          {/* Nhóm độc quyền Quản trị viên (Admin Protected Routes) */}
+          <Route
+            path="/admin"
+            element={
+              <AdminRoute user={user}>
+                <AdminDashboard user={user} defaultTab="overview" />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/feedback"
+            element={
+              <AdminRoute user={user}>
+                <AdminDashboard user={user} defaultTab="feedback" />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/users"
+            element={
+              <AdminRoute user={user}>
+                <AdminDashboard user={user} defaultTab="users" />
+              </AdminRoute>
+            }
+          />
+          <Route
+            path="/admin/classes"
+            element={
+              <AdminRoute user={user}>
+                <AdminDashboard user={user} defaultTab="classes" />
+              </AdminRoute>
+            }
+          />
         </Routes>
       </main>
 
-      {/* Footer Bản Quyền & Thông Tin Dự Án */}
+      {/* Footer Bản Quyền & Điều Hướng Đồng Bộ Theo Phân Quyền */}
       <footer
         style={{
           borderTop: "1px solid var(--border-color)",
@@ -142,21 +182,52 @@ export default function App() {
               <p style={{ lineHeight: 1.6, fontSize: "0.85rem" }}>
                 Hệ thống phân loại rác thông minh ứng dụng Thị giác máy tính YOLOv8 Nano và Trí tuệ nhân tạo, thúc đẩy lối sống xanh và kinh tế tuần hoàn đô thị.
               </p>
+              <div style={{ marginTop: "0.85rem", display: "inline-flex", alignItems: "center", gap: "0.35rem", padding: "0.25rem 0.65rem", borderRadius: "6px", background: roleConfig.badgeBg, border: `1px solid ${roleConfig.badgeBorder}`, fontSize: "0.75rem", color: roleConfig.badgeColor }}>
+                <span>{roleConfig.icon}</span>
+                <span>Vai trò hiện tại: <strong>{roleConfig.label}</strong></span>
+              </div>
             </div>
 
-            {/* Cột Menu Chức Năng */}
+            {/* Cột Menu Chức Năng (Role-Aware) */}
             <div>
               <div style={{ fontWeight: 700, color: "var(--text-main)", marginBottom: "0.75rem" }}>
-                Menu Chức Năng
+                Menu Chức Năng Phân Quyền
               </div>
               <div style={{ display: "flex", flexDirection: "column", gap: "0.5rem", fontSize: "0.85rem" }}>
                 <Link to="/scan" style={{ color: "var(--text-muted)" }}>Quét Rác Qua Camera / Ảnh</Link>
                 <Link to="/map" style={{ color: "var(--text-muted)" }}>Bản Đồ Trạm Thu Gom (EcoMap)</Link>
-                <Link to="/guide" style={{ color: "var(--text-muted)" }}>Bách Khoa 22 Loại Rác</Link>
-                <Link to="/statistics" style={{ color: "var(--text-muted)" }}>Thống Kê Điểm Sống Xanh</Link>
-                <Link to="/history" style={{ color: "var(--text-muted)" }}>Lịch Sử Cá Nhân</Link>
-                <Link to="/profile" style={{ color: "var(--text-muted)" }}>Hồ Sơ Sống Xanh</Link>
-                <Link to="/admin" style={{ color: "var(--primary-light)", fontWeight: 600 }}>Quản Trị AI (Active Learning)</Link>
+                <Link to="/guide" style={{ color: "var(--text-muted)" }}>Bách Khoa 10 Nhóm Rác</Link>
+
+                {/* Tính năng chỉ cho người đã đăng nhập */}
+                {user ? (
+                  <>
+                    <Link to="/history" style={{ color: "var(--text-muted)" }}>Lịch Sử Cá Nhân</Link>
+                    <Link to="/statistics" style={{ color: "var(--text-muted)" }}>Thống Kê Điểm Sống Xanh</Link>
+                    <Link to="/profile" style={{ color: "var(--text-muted)" }}>Hồ Sơ Sống Xanh</Link>
+                  </>
+                ) : (
+                  <Link to="/login" style={{ color: "var(--primary-light)", display: "flex", alignItems: "center", gap: "0.3rem" }}>
+                    <LogIn size={13} />
+                    Đăng nhập để xem Lịch Sử & Điểm
+                  </Link>
+                )}
+
+                {/* Tính năng chỉ cho Admin */}
+                {isAdmin && (
+                  <Link 
+                    to="/admin" 
+                    style={{ 
+                      color: "#10b981", 
+                      fontWeight: 700, 
+                      display: "flex", 
+                      alignItems: "center", 
+                      gap: "0.3rem" 
+                    }}
+                  >
+                    <Crown size={14} />
+                    Quản Trị AI (Active Learning)
+                  </Link>
+                )}
               </div>
             </div>
 
@@ -167,7 +238,7 @@ export default function App() {
               </div>
               <div style={{ display: "flex", flexWrap: "wrap", gap: "0.4rem", maxWidth: "260px" }}>
                 <span style={{ fontSize: "0.75rem", padding: "0.25rem 0.6rem", background: "rgba(30, 41, 59, 0.8)", border: "1px solid var(--border-color)", borderRadius: "6px" }}>
-                  YOLOv8 Nano
+                  YOLOv8 Nano (10 Lớp)
                 </span>
                 <span style={{ fontSize: "0.75rem", padding: "0.25rem 0.6rem", background: "rgba(30, 41, 59, 0.8)", border: "1px solid var(--border-color)", borderRadius: "6px" }}>
                   FastAPI Python
@@ -176,10 +247,10 @@ export default function App() {
                   React 18 + Vite
                 </span>
                 <span style={{ fontSize: "0.75rem", padding: "0.25rem 0.6rem", background: "rgba(30, 41, 59, 0.8)", border: "1px solid var(--border-color)", borderRadius: "6px" }}>
-                  Firebase Firestore
+                  RBAC Phân Quyền 3 Cấp
                 </span>
                 <span style={{ fontSize: "0.75rem", padding: "0.25rem 0.6rem", background: "rgba(30, 41, 59, 0.8)", border: "1px solid var(--border-color)", borderRadius: "6px" }}>
-                  3 Nhóm Luật Môi Trường
+                  Firebase Firestore & Auth
                 </span>
               </div>
             </div>

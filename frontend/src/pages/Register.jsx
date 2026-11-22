@@ -40,12 +40,13 @@ export default function Register() {
       }
 
       // Khởi tạo document hồ sơ người dùng trong Firestore
+      const assignedRole = email.toLowerCase().endsWith("@ecosort.ai") ? "admin" : "user";
       await setDoc(doc(db, "users", user.uid), {
         uid: user.uid,
         displayName: displayName || email.split("@")[0],
         email: user.email,
-        ecoPoints: 0,
-        role: "user",
+        ecoPoints: assignedRole === "admin" ? 500 : 0,
+        role: assignedRole,
         createdAt: serverTimestamp(),
       });
 

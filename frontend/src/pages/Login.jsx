@@ -193,7 +193,64 @@ export default function Login() {
           </button>
         </form>
 
-        <p style={{ textAlign: "center", marginTop: "1.75rem", fontSize: "0.88rem", color: "var(--text-muted)" }}>
+        {/* Khối Hỗ Trợ Kiểm Thử Phân Quyền (Đồ Án) */}
+        <div
+          style={{
+            marginTop: "1.5rem",
+            padding: "0.85rem 1rem",
+            background: "rgba(15, 23, 42, 0.65)",
+            border: "1px dashed var(--border-color)",
+            borderRadius: "12px",
+            fontSize: "0.82rem",
+          }}
+        >
+          <div style={{ color: "var(--text-muted)", marginBottom: "0.5rem", display: "flex", alignItems: "center", gap: "0.35rem", fontWeight: 600 }}>
+            <Sparkles size={14} style={{ color: "var(--primary)" }} />
+            <span>Điền nhanh tài khoản kiểm thử phân quyền:</span>
+          </div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("admin@ecosort.ai");
+                setPassword("Admin@123456");
+              }}
+              style={{
+                padding: "0.45rem 0.6rem",
+                background: "rgba(16, 185, 129, 0.12)",
+                border: "1px solid rgba(16, 185, 129, 0.3)",
+                borderRadius: "8px",
+                color: "#6ee7b7",
+                fontSize: "0.78rem",
+                cursor: "pointer",
+                fontWeight: 600,
+              }}
+            >
+              👑 Quyền Admin
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setEmail("hoangnam.eco@gmail.com");
+                setPassword("User@123456");
+              }}
+              style={{
+                padding: "0.45rem 0.6rem",
+                background: "rgba(59, 130, 246, 0.12)",
+                border: "1px solid rgba(59, 130, 246, 0.3)",
+                borderRadius: "8px",
+                color: "#93c5fd",
+                fontSize: "0.78rem",
+                cursor: "pointer",
+                fontWeight: 600,
+              }}
+            >
+              🌱 Quyền User
+            </button>
+          </div>
+        </div>
+
+        <p style={{ textAlign: "center", marginTop: "1.5rem", fontSize: "0.88rem", color: "var(--text-muted)" }}>
           Chưa có tài khoản?{" "}
           <Link to="/register" style={{ color: "var(--primary-light)", fontWeight: 700 }}>
             Đăng ký ngay
