@@ -19,6 +19,8 @@ uploads/*
 !uploads/.gitkeep
 backend/weights/*_old.pt
 backend/weights/*.old.pt
+.ultralytics/
+backend/.ultralytics/
 
 # Build outputs
 frontend/dist/

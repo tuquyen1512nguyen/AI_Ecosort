@@ -2,7 +2,8 @@ import os
 import settings
 from services.image_service import decode_image_bytes
 
-# Cấu hình YOLO chạy hoàn toàn offline, tránh nghẽn mạng tải font lúc khởi động
+# Cấu hình YOLO chạy hoàn toàn offline, tránh nghẽn mạng tải font lúc khởi động và lỗi phân quyền
+os.environ["YOLO_CONFIG_DIR"] = os.path.join(settings.BASE_DIR, ".ultralytics")
 os.environ["YOLO_OFFLINE"] = "True"
 os.environ["YOLO_VERBOSE"] = "False"
 

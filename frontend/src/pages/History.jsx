@@ -35,9 +35,23 @@ export default function History({ user }) {
           ...doc.data(),
         }));
 
-        setHistoryList(docs);
+        if (docs.length > 0) {
+          setHistoryList(docs);
+        } else {
+          // Fallback đọc lịch sử từ LocalStorage nếu Firestore chưa có dữ liệu
+          const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
+          const userLocalHistory = localHistory.filter((item) => !item.userId || item.userId === user.uid);
+          setHistoryList(userLocalHistory);
+        }
       } catch (error) {
-        console.error("Lỗi khi tải lịch sử quét:", error);
+        console.warn("Lỗi khi tải lịch sử Firestore, đọc LocalStorage:", error);
+        try {
+          const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
+          const userLocalHistory = localHistory.filter((item) => !item.userId || item.userId === user.uid);
+          setHistoryList(userLocalHistory);
+        } catch (e) {
+          console.error("Lỗi đọc LocalStorage:", e);
+        }
       } finally {
         setLoading(false);
       }

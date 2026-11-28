@@ -88,18 +88,39 @@ export default function Scan({ user }) {
       const predictionData = await predictWasteImage(selectedFile);
       setResult({ ...predictionData, previewUrl });
 
-      // 2. Đồng bộ kết quả vào Firestore nếu người dùng đã đăng nhập
+      // 2. Đồng bộ kết quả vào Firestore (kèm fallback LocalStorage an toàn)
       if (user && predictionData.type !== "UNKNOWN") {
-        await addDoc(collection(db, "history"), {
-          userId: user.uid,
-          userEmail: user.email || "",
-          className: predictionData.class,
-          wasteType: predictionData.type,
-          confidence: predictionData.confidence,
-          guide: predictionData.guide,
-          color: predictionData.color,
-          createdAt: serverTimestamp(),
-        });
+        try {
+          await addDoc(collection(db, "history"), {
+            userId: user.uid,
+            userEmail: user.email || "",
+            className: predictionData.class,
+            wasteType: predictionData.type,
+            confidence: predictionData.confidence,
+            guide: predictionData.guide,
+            color: predictionData.color,
+            createdAt: serverTimestamp(),
+          });
+        } catch (dbErr) {
+          console.warn("Lưu Firestore history không thành công, lưu dự phòng LocalStorage:", dbErr);
+          try {
+            const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
+            localHistory.unshift({
+              id: `local_${Date.now()}`,
+              userId: user.uid,
+              userEmail: user.email || "",
+              className: predictionData.class,
+              wasteType: predictionData.type,
+              confidence: predictionData.confidence,
+              guide: predictionData.guide,
+              color: predictionData.color,
+              createdAt: new Date().toISOString(),
+            });
+            localStorage.setItem("ecosort_user_history", JSON.stringify(localHistory));
+          } catch (e) {
+            console.error("Lỗi lưu LocalStorage:", e);
+          }
+        }
       }
     } catch (err) {
       setErrorMessage("Không thể kết nối máy chủ AI backend hoặc xử lý ảnh thất bại. Hãy chắc chắn backend FastAPI đang chạy tại http://127.0.0.1:8000.");
