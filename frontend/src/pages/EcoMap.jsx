@@ -1,244 +1,305 @@
-import React, { useState, useEffect } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import React, { useState, useEffect, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   MapPin,
   Navigation,
   Compass,
   Clock,
   Phone,
-  ExternalLink,
   Gift,
   Recycle,
   AlertTriangle,
   Search,
-  Filter,
   CheckCircle2,
   Award,
-  Sparkles,
   ChevronRight,
-  Layers,
   Map as MapIcon,
   List,
   Crosshair,
-  Share2,
-  X,
   Droplet,
-  Info,
-  Building,
-  Heart,
+  LocateFixed,
 } from "lucide-react";
 
+// Tọa độ trung tâm TP. Đà Nẵng (Khu vực Cầu Rồng - Sông Hàn) làm mốc mặc định khi chưa bật GPS
+const DANANG_CENTER = { lat: 16.0611, lng: 108.2274 };
+
+// Công thức Haversine tính khoảng cách thực tế (km) giữa 2 tọa độ GPS
+function calculateDistanceKm(lat1, lng1, lat2, lng2) {
+  const toRad = (deg) => (deg * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) *
+      Math.cos(toRad(lat2)) *
+      Math.sin(dLng / 2) *
+      Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
 // ============================================================================
-// DỮ LIỆU CÁC ĐIỂM THU GOM & TRẠM TÁI CHẾ THÔNG MINH TRÊN TOÀN QUỐC
+// DỮ LIỆU THỰC TẾ CÁC ĐIỂM THU GOM & TRẠM TÁI CHẾ TẠI THÀNH PHỐ ĐÀ NẴNG
 // ============================================================================
 export const DROP_OFF_STATIONS = [
   {
-    id: "station_01",
-    name: "Trạm Thu Hồi Pin & Rác Điện Tử - UBND Bến Nghé",
-    type: "HAZARDOUS",
-    typeName: "Rác Nguy Hại & E-Waste",
-    color: "#ef4444",
-    city: "TP. Hồ Chí Minh",
-    district: "Quận 1",
-    address: "29 Lê Duẩn, Phường Bến Nghé, Quận 1, TP. Hồ Chí Minh",
-    coords: { lat: 10.7828, lng: 106.7009 },
-    mapPos: { top: "42%", left: "48%" },
-    distance: "1.2 km",
-    openingHours: "07:30 - 17:00 (Thứ 2 - Thứ 6)",
-    hotline: "028 3822 5544",
-    acceptedWaste: [
-      "Pin AA/AAA",
-      "Pin cúc áo",
-      "Ắc quy xe điện",
-      "Bóng đèn huỳnh quang",
-      "Bình xịt khí nén",
-      "Điện thoại/Linh kiện hỏng",
-    ],
-    reward: "+20 Eco-points",
-    giftDescription: "Tặng huy hiệu Hiệp Sĩ An Toàn Hóa Chất & tích điểm Eco-points.",
-    verified: true,
-  },
-  {
-    id: "station_02",
-    name: "Điểm Thu Gom Rác Tái Chế GreenHub Landmark 81",
+    id: "dn_station_01",
+    name: "Trạm Trung Chuyển & Phân Loại Rác Hiện Đại Lê Thanh Nghị",
     type: "RECYCLABLE",
-    typeName: "Trạm Rác Tái Chế",
+    typeName: "Trạm Trung Chuyển & Tái Chế",
     color: "#10b981",
-    city: "TP. Hồ Chí Minh",
-    district: "Bình Thạnh",
-    address: "208 Nguyễn Hữu Cảnh, Phường 22, Bình Thạnh, TP. Hồ Chí Minh",
-    coords: { lat: 10.7952, lng: 106.7219 },
-    mapPos: { top: "36%", left: "58%" },
-    distance: "2.8 km",
-    openingHours: "08:00 - 20:00 (Hàng ngày)",
-    hotline: "0903 123 456",
+    city: "TP. Đà Nẵng",
+    district: "Hải Châu",
+    address: "370 Lê Thanh Nghị, Phường Hòa Cường Nam, Quận Hải Châu, TP. Đà Nẵng",
+    coords: { lat: 16.0365, lng: 108.2194 },
+    openingHours: "06:00 - 20:00 (Hàng ngày)",
+    hotline: "0236 3621 460",
     acceptedWaste: [
-      "Chai nhựa PET/HDPE",
-      "Lon nhôm nước ngọt",
-      "Thùng carton ép phẳng",
-      "Giấy in A4/Sách báo",
-      "Nắp chai nhựa",
+      "Nhựa tái chế (PET/HDPE)",
+      "Giấy bìa carton",
+      "Lon kim loại (Nhôm/Sắt)",
+      "Chai lọ thủy tinh",
+      "Rác sinh hoạt đã phân loại",
     ],
-    reward: "+15 Eco-points & Đổi Quà",
-    giftDescription: "Đổi 5kg nhựa/giấy nhận 1 túi vải canvas EcoSort hoặc bình thủy tinh.",
+    reward: "+15 Eco-points",
+    giftDescription:
+      "Trạm ép rác kín hiện đại công suất lớn tại Đà Nẵng (URENCO), hỗ trợ tiếp nhận rác đã phân loại sạch từ hộ gia đình.",
     verified: true,
   },
   {
-    id: "station_03",
-    name: "Trạm Đổi Rác Tái Chế Lấy Sen Đá - KTX ĐHQG",
-    type: "EXCHANGE_GIFT",
-    typeName: "Đổi Rác Lấy Cây Xanh",
-    color: "#8b5cf6",
-    city: "TP. Hồ Chí Minh",
-    district: "TP. Thủ Đức",
-    address: "Khu Phố 6, Phường Linh Trung, TP. Thủ Đức, TP. Hồ Chí Minh",
-    coords: { lat: 10.8781, lng: 106.8062 },
-    mapPos: { top: "22%", left: "68%" },
-    distance: "14.5 km",
-    openingHours: "08:30 - 16:30 (Thứ 7 & Chủ Nhật)",
-    hotline: "0938 789 012",
-    acceptedWaste: [
-      "Vỏ lon kim loại",
-      "Giấy vụn/Giáo trình cũ",
-      "Chai nhựa các loại",
-      "Pin cũ đã qua sử dụng",
-    ],
-    reward: "+25 Eco-points & Chậu Cây",
-    giftDescription: "Mỗi 30 vỏ lon hoặc 3kg giấy đổi được 1 chậu sen đá hoặc xương rồng xinh xắn.",
-    verified: true,
-  },
-  {
-    id: "station_04",
-    name: "Thùng Thu Hồi Pin Cũ An Toàn - Co.opmart Cống Quỳnh",
+    id: "dn_station_02",
+    name: "Điểm Thu Hồi Pin & Ắc Quy Thải Bỏ - Pinaco Đà Nẵng",
     type: "HAZARDOUS",
     typeName: "Rác Nguy Hại & Pin Cũ",
     color: "#ef4444",
-    city: "TP. Hồ Chí Minh",
-    district: "Quận 1",
-    address: "189C Cống Quỳnh, Phường Nguyễn Cư Trinh, Quận 1, TP. Hồ Chí Minh",
-    coords: { lat: 10.7672, lng: 106.6874 },
-    mapPos: { top: "54%", left: "42%" },
-    distance: "1.8 km",
-    openingHours: "07:00 - 22:00 (Mở cửa theo giờ siêu thị)",
-    hotline: "028 3832 5239",
+    city: "TP. Đà Nẵng",
+    district: "Thanh Khê",
+    address: "348 Điện Biên Phủ, Phường Thanh Khê Đông, Quận Thanh Khê, TP. Đà Nẵng",
+    coords: { lat: 16.0654, lng: 108.1912 },
+    openingHours: "07:30 - 17:30 (Thứ 2 - Thứ 7)",
+    hotline: "0236 3722 868",
     acceptedWaste: [
       "Pin tiểu AA/AAA",
-      "Pin laptop hỏng",
-      "Nhiệt kế thủy ngân vỡ (đựng kín)",
+      "Pin đại / Pin vuông 9V",
+      "Pin cúc áo",
+      "Ắc quy xe máy / xe điện cũ",
     ],
-    reward: "+15 Eco-points",
-    giftDescription: "Bảo vệ mạch nước ngầm và nhận ngay điểm thưởng EcoSort khi check-in.",
+    reward: "+25 Eco-points",
+    giftDescription:
+      "Điểm thu hồi chính hãng của Pinaco tại Đà Nẵng, chuyển xử lý kim loại nặng (chì, thủy ngân, cadimi) đúng quy chuẩn.",
     verified: true,
   },
   {
-    id: "station_05",
-    name: "Lại Đây Refill Station - Tiêu Dùng Không Rác Thải",
+    id: "dn_station_03",
+    name: "Mô Hình 'Ngôi Nhà Của Pin' - UBND Phường Phước Ninh",
+    type: "HAZARDOUS",
+    typeName: "Rác Nguy Hại & Pin Cũ",
+    color: "#ef4444",
+    city: "TP. Đà Nẵng",
+    district: "Hải Châu",
+    address: "Khu vực UBND Phường Phước Ninh, đường Hoàng Văn Thụ, Quận Hải Châu, TP. Đà Nẵng",
+    coords: { lat: 16.0637, lng: 108.2216 },
+    openingHours: "07:30 - 17:00 (Thứ 2 - Thứ 6, thùng công cộng 24/7)",
+    hotline: "0236 3822 157",
+    acceptedWaste: [
+      "Pin AA/AAA đã qua sử dụng",
+      "Pin đồng hồ / điều khiển",
+      "Pin sạc dự phòng hỏng nhỏ",
+    ],
+    reward: "+20 Eco-points",
+    giftDescription:
+      "Mô hình thùng thu gom pin cộng đồng do Đoàn Thanh niên phường Phước Ninh triển khai giúp bảo vệ nguồn nước đô thị.",
+    verified: true,
+  },
+  {
+    id: "dn_station_04",
+    name: "No Waste To Go - Trạm Refill & Sống Xanh Không Rác Thải",
     type: "REFILL_STATION",
     typeName: "Trạm Refill Sinh Thái",
     color: "#06b6d4",
-    city: "TP. Hồ Chí Minh",
-    district: "TP. Thủ Đức",
-    address: "33 Nguyễn Bá Lân, Phường Thảo Điền, TP. Thủ Đức, TP. Hồ Chí Minh",
-    coords: { lat: 10.8045, lng: 106.7381 },
-    mapPos: { top: "34%", left: "64%" },
-    distance: "4.5 km",
-    openingHours: "09:00 - 19:00 (Hàng ngày)",
-    hotline: "0906 828 920",
+    city: "TP. Đà Nẵng",
+    district: "Ngũ Hành Sơn",
+    address: "02 Mỹ An 19, Phường Bắc Mỹ An, Quận Ngũ Hành Sơn, TP. Đà Nẵng",
+    coords: { lat: 16.0466, lng: 108.2458 },
+    openingHours: "09:00 - 19:00 (Thứ 2 - Thứ 7)",
+    hotline: "0905 686 919",
     acceptedWaste: [
-      "Mang chai lọ rỗng tái nạp nước giặt/dầu gội",
-      "Hộp đựng thủy tinh tái sử dụng",
-      "Túi vải đi chợ",
+      "Mang chai lọ rỗng làm đầy nước giặt/rửa chén",
+      "Hũ thủy tinh sạch tái sử dụng",
+      "Túi vải & hộp đựng thực phẩm khô",
     ],
-    reward: "+20 Eco-points",
-    giftDescription: "Giảm 10% chi phí mua xà phòng/nước tẩy rửa sinh học khi tự mang chai lọ.",
+    reward: "+20 Eco-points & Ưu Đãi Xanh",
+    giftDescription:
+      "Cửa hàng tiêu dùng không rác thải nổi tiếng khu vực An Thượng - Bắc Mỹ An. Khuyến khích tự mang chai lọ cá nhân để refill.",
     verified: true,
   },
   {
-    id: "station_06",
-    name: "Trung Tâm Thu Gom Rác Nguy Hại URENCO Hoàn Kiếm",
+    id: "dn_station_05",
+    name: "Điểm Thu Gom Pin & E-Waste - Siêu Thị GO! (Big C Đà Nẵng)",
     type: "HAZARDOUS",
-    typeName: "Rác Nguy Hại & Hóa Chất",
+    typeName: "Rác Nguy Hại & E-Waste",
     color: "#ef4444",
-    city: "Hà Nội",
-    district: "Hoàn Kiếm",
-    address: "46 Cầu Gỗ, Phường Hàng Bạc, Quận Hoàn Kiếm, Hà Nội",
-    coords: { lat: 21.0315, lng: 105.8524 },
-    mapPos: { top: "18%", left: "32%" },
-    distance: "Toàn quốc",
-    openingHours: "08:00 - 17:00 (Thứ 2 - Thứ 7)",
-    hotline: "024 3825 2145",
+    city: "TP. Đà Nẵng",
+    district: "Thanh Khê",
+    address: "255 - 257 Hùng Vương, Phường Vĩnh Trung, Quận Thanh Khê, TP. Đà Nẵng",
+    coords: { lat: 16.0668, lng: 108.2128 },
+    openingHours: "08:00 - 22:00 (Hàng ngày theo giờ siêu thị)",
+    hotline: "0236 3666 000",
     acceptedWaste: [
-      "Bóng đèn huỳnh quang",
-      "Chai lọ hóa chất tẩy rửa",
-      "Vỏ thùng sơn",
-      "Pin và ắc quy",
-    ],
-    reward: "+25 Eco-points",
-    giftDescription: "Xử lý bằng lò đốt nhiệt độ cao chuyên dụng của công ty môi trường đô thị.",
-    verified: true,
-  },
-  {
-    id: "station_07",
-    name: "Điểm Thu Gom Ve Chai & Kim Loại Sông Hàn",
-    type: "RECYCLABLE",
-    typeName: "Trạm Rác Tái Chế",
-    color: "#10b981",
-    city: "Đà Nẵng",
-    district: "Hải Châu",
-    address: "88 Bạch Đằng, Phường Hải Châu 1, Quận Hải Châu, Đà Nẵng",
-    coords: { lat: 16.0678, lng: 108.2208 },
-    mapPos: { top: "45%", left: "55%" },
-    distance: "Toàn quốc",
-    openingHours: "07:30 - 18:00 (Hàng ngày)",
-    hotline: "0914 555 888",
-    acceptedWaste: [
-      "Lon nhôm/sắt",
-      "Đồng/Inox phế liệu",
-      "Giấy bìa carton",
-      "Chai nhựa các loại",
-    ],
-    reward: "+15 Eco-points & Tiền Mặt",
-    giftDescription: "Cân ký thu mua đúng giá thị trường hoặc quy đổi thành điểm thưởng EcoSort.",
-    verified: true,
-  },
-  {
-    id: "station_08",
-    name: "Trạm Tái Chế Nhựa & Giấy Vụn Bến Ninh Kiều",
-    type: "RECYCLABLE",
-    typeName: "Trạm Rác Tái Chế",
-    color: "#10b981",
-    city: "Cần Thơ",
-    district: "Ninh Kiều",
-    address: "Đường Hai Bà Trưng, Phường Tân An, Quận Ninh Kiều, Cần Thơ",
-    coords: { lat: 10.0335, lng: 105.7874 },
-    mapPos: { top: "68%", left: "40%" },
-    distance: "Toàn quốc",
-    openingHours: "08:00 - 17:30 (Thứ 2 - Thứ 7)",
-    hotline: "0292 381 2233",
-    acceptedWaste: [
-      "Chai nhựa PET",
-      "Giấy in văn phòng",
-      "Vỏ lon giải khát",
-      "Bìa cứng",
+      "Pin tiểu các loại",
+      "Điện thoại cũ / sạc cáp hỏng",
+      "Linh kiện điện tử kích thước nhỏ",
+      "Vỏ chai nhựa PET sạch",
     ],
     reward: "+15 Eco-points",
-    giftDescription: "Được chuyển tiếp trực tiếp đến các nhà máy sản xuất hạt nhựa tái sinh Mekong.",
+    giftDescription:
+      "Thùng thu gom đặt gần quầy dịch vụ khách hàng tầng trệt, thuận tiện kết hợp khi đi mua sắm hàng ngày.",
     verified: true,
   },
+  {
+    id: "dn_station_06",
+    name: "Điểm Đổi Rác Lấy Cây Xanh - Công Viên Biển Đông (Clean Up Sơn Trà)",
+    type: "EXCHANGE_GIFT",
+    typeName: "Đổi Rác Lấy Cây Xanh",
+    color: "#8b5cf6",
+    city: "TP. Đà Nẵng",
+    district: "Sơn Trà",
+    address: "Đường Võ Nguyên Giáp, Phường Phước Mỹ, Quận Sơn Trà, TP. Đà Nẵng",
+    coords: { lat: 16.0695, lng: 108.2454 },
+    openingHours: "07:00 - 11:00 (Các đợt Chủ Nhật Xanh & Chiến dịch định kỳ)",
+    hotline: "0236 2218 878",
+    acceptedWaste: [
+      "Chai nhựa PET đã làm sạch",
+      "Lon nhôm / vỏ hộp giấy",
+      "Pin cũ đóng túi kín",
+      "Giấy báo / sách vở cũ",
+    ],
+    reward: "+25 Eco-points & Chậu Sen Đá",
+    giftDescription:
+      "Khu vực tổ chức các chiến dịch đổi rác tái chế lấy cây xanh và làm sạch biển của BQL Bán đảo Sơn Trà & CLB Môi trường Đà Nẵng.",
+    verified: true,
+  },
+  {
+    id: "dn_station_07",
+    name: "The Books Coffee - Góc Gom Pin Cộng Đồng Hải Châu",
+    type: "HAZARDOUS",
+    typeName: "Rác Nguy Hại & Pin Cũ",
+    color: "#ef4444",
+    city: "TP. Đà Nẵng",
+    district: "Hải Châu",
+    address: "12 Cao Thắng, Phường Thanh Bình, Quận Hải Châu, TP. Đà Nẵng",
+    coords: { lat: 16.0774, lng: 108.2141 },
+    openingHours: "07:30 - 21:30 (Hàng ngày)",
+    hotline: "0905 321 456",
+    acceptedWaste: [
+      "Pin AA/AAA đã dùng hết",
+      "Pin máy tính bỏ túi / remote",
+      "Sách báo cũ quyên góp",
+    ],
+    reward: "+15 Eco-points",
+    giftDescription:
+      "Không gian cà phê sách thân thiện môi trường tại trung tâm Hải Châu có đặt hũ gom pin cũ định kỳ chuyển đi xử lý an toàn.",
+    verified: true,
+  },
+  {
+    id: "dn_station_08",
+    name: "Trụ Sở Công Ty CP Môi Trường Đô Thị Đà Nẵng (URENCO)",
+    type: "RECYCLABLE",
+    typeName: "Rác Tái Chế & Tư Vấn Xử Lý",
+    color: "#10b981",
+    city: "TP. Đà Nẵng",
+    district: "Hải Châu",
+    address: "471 Núi Thành, Phường Hòa Cường Nam, Quận Hải Châu, TP. Đà Nẵng",
+    coords: { lat: 16.0342, lng: 108.2212 },
+    openingHours: "07:30 - 17:00 (Thứ 2 - Thứ 6)",
+    hotline: "0236 3621 460",
+    acceptedWaste: [
+      "Giấy carton số lượng lớn",
+      "Nhựa / Kim loại tái chế",
+      "Đăng ký thu gom rác cồng kềnh",
+      "Tư vấn xử lý chất thải nguy hại",
+    ],
+    reward: "+20 Eco-points",
+    giftDescription:
+      "Đơn vị chủ lực quản lý vệ sinh môi trường và thu gom phân loại rác tại nguồn trên toàn địa bàn TP. Đà Nẵng.",
+    verified: true,
+  },
+  {
+    id: "dn_station_09",
+    name: "Trạm Thu Gom Rác Công Nghiệp & Tái Chế URENCO 15 - Hòa Khánh",
+    type: "RECYCLABLE",
+    typeName: "Trạm Rác Tái Chế & Công Nghiệp",
+    color: "#10b981",
+    city: "TP. Đà Nẵng",
+    district: "Liên Chiểu",
+    address: "Đường số 4, Khu Công Nghiệp Hòa Khánh, Quận Liên Chiểu, TP. Đà Nẵng",
+    coords: { lat: 16.0764, lng: 108.1518 },
+    openingHours: "07:30 - 17:00 (Thứ 2 - Thứ 7)",
+    hotline: "0236 3736 115",
+    acceptedWaste: [
+      "Nhựa công nghiệp / HDPE / PET",
+      "Kim loại phế liệu (Sắt/Nhôm/Đồng)",
+      "Thùng carton & giấy văn phòng",
+      "Chất thải nguy hại đóng gói chuẩn",
+    ],
+    reward: "+20 Eco-points",
+    giftDescription:
+      "Chi nhánh Miền Trung - URENCO 15 phục vụ thu gom, tái chế và xử lý môi trường khu vực Tây Bắc Đà Nẵng (Liên Chiểu).",
+    verified: true,
+  },
+  {
+    id: "dn_station_10",
+    name: "Điểm Thu Gom Rác Tái Chế & Hộp Giấy - MM Mega Market Đà Nẵng",
+    type: "EXCHANGE_GIFT",
+    typeName: "Thu Gom Tái Chế & Đổi Quà",
+    color: "#8b5cf6",
+    city: "TP. Đà Nẵng",
+    district: "Cẩm Lệ",
+    address: "05 Cách Mạng Tháng Tám, Phường Khuê Trung, Quận Cẩm Lệ, TP. Đà Nẵng",
+    coords: { lat: 16.0265, lng: 108.2116 },
+    openingHours: "07:00 - 21:30 (Hàng ngày)",
+    hotline: "0236 3644 933",
+    acceptedWaste: [
+      "Vỏ hộp sữa giấy đã làm sạch",
+      "Chai nhựa PET & nắp nhựa",
+      "Pin cũ sinh hoạt",
+      "Thùng carton gấp gọn",
+    ],
+    reward: "+15 Eco-points & Quà Siêu Thị",
+    giftDescription:
+      "Điểm thu gom xanh phía Nam thành phố (Quận Cẩm Lệ), khuyến khích khách hàng sử dụng thùng carton thay túi nilon.",
+    verified: true,
+  },
+];
+
+const DANANG_DISTRICTS = [
+  "ALL",
+  "Hải Châu",
+  "Thanh Khê",
+  "Sơn Trà",
+  "Ngũ Hành Sơn",
+  "Liên Chiểu",
+  "Cẩm Lệ",
 ];
 
 export default function EcoMap({ user }) {
   const [searchParams] = useSearchParams();
   const initialCategory = searchParams.get("type") || "ALL";
 
-  // Bộ lọc danh mục & tìm kiếm
+  // Bộ lọc danh mục, quận & tìm kiếm
   const [selectedType, setSelectedType] = useState(initialCategory);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedCity, setSelectedCity] = useState("ALL");
+  const [selectedDistrict, setSelectedDistrict] = useState("ALL");
   const [viewMode, setViewMode] = useState("map"); // "map" | "list"
 
-  // Trạm đang được chọn để xem chi tiết
-  const [activeStation, setActiveStation] = useState(DROP_OFF_STATIONS[0]);
+  // Vị trí GPS thực tế của người dùng (mặc định trung tâm Đà Nẵng)
+  const [userCoords, setUserCoords] = useState(DANANG_CENTER);
+  const [usingRealGps, setUsingRealGps] = useState(false);
+  const [gpsLoading, setGpsLoading] = useState(false);
+
+  // Trạm đang được chọn để xem chi tiết & ghim trên Google Maps
+  const [activeStationId, setActiveStationId] = useState(DROP_OFF_STATIONS[0].id);
 
   // Modal Check-in nhận thưởng
   const [checkInModalOpen, setCheckInModalOpen] = useState(false);
@@ -253,20 +314,70 @@ export default function EcoMap({ user }) {
     }
   }, [searchParams]);
 
-  // Lọc danh sách trạm thu gom
-  const filteredStations = DROP_OFF_STATIONS.filter((s) => {
-    if (selectedType !== "ALL" && s.type !== selectedType) return false;
-    if (selectedCity !== "ALL" && s.city !== selectedCity) return false;
-    if (searchQuery.trim()) {
-      const q = searchQuery.toLowerCase();
-      const matchName = s.name.toLowerCase().includes(q);
-      const matchAddr = s.address.toLowerCase().includes(q);
-      const matchDistrict = s.district.toLowerCase().includes(q);
-      const matchWaste = s.acceptedWaste.some((w) => w.toLowerCase().includes(q));
-      return matchName || matchAddr || matchDistrict || matchWaste;
+  // Tính khoảng cách thực tế (km) cho từng trạm dựa trên tọa độ GPS
+  const stationsWithDistance = useMemo(() => {
+    return DROP_OFF_STATIONS.map((s) => {
+      const km = calculateDistanceKm(
+        userCoords.lat,
+        userCoords.lng,
+        s.coords.lat,
+        s.coords.lng
+      );
+      return {
+        ...s,
+        distanceKm: km,
+        distance: `${km.toFixed(1)} km`,
+      };
+    }).sort((a, b) => a.distanceKm - b.distanceKm);
+  }, [userCoords]);
+
+  // Lọc danh sách trạm thu gom tại TP. Đà Nẵng
+  const filteredStations = useMemo(() => {
+    return stationsWithDistance.filter((s) => {
+      if (selectedType !== "ALL" && s.type !== selectedType) return false;
+      if (selectedDistrict !== "ALL" && s.district !== selectedDistrict) return false;
+      if (searchQuery.trim()) {
+        const q = searchQuery.toLowerCase();
+        const matchName = s.name.toLowerCase().includes(q);
+        const matchAddr = s.address.toLowerCase().includes(q);
+        const matchDistrict = s.district.toLowerCase().includes(q);
+        const matchWaste = s.acceptedWaste.some((w) => w.toLowerCase().includes(q));
+        return matchName || matchAddr || matchDistrict || matchWaste;
+      }
+      return true;
+    });
+  }, [stationsWithDistance, selectedType, selectedDistrict, searchQuery]);
+
+  // Tự động chọn trạm đầu tiên nếu trạm hiện tại không nằm trong kết quả lọc
+  const activeStation = useMemo(() => {
+    const found = filteredStations.find((s) => s.id === activeStationId);
+    return found || filteredStations[0] || null;
+  }, [filteredStations, activeStationId]);
+
+  // Định vị GPS thực tế từ trình duyệt
+  const handleLocateMe = () => {
+    if (!navigator.geolocation) {
+      alert("Trình duyệt của bạn không hỗ trợ định vị GPS.");
+      return;
     }
-    return true;
-  });
+    setGpsLoading(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        setUserCoords({
+          lat: pos.coords.latitude,
+          lng: pos.coords.longitude,
+        });
+        setUsingRealGps(true);
+        setGpsLoading(false);
+      },
+      () => {
+        setUserCoords(DANANG_CENTER);
+        setUsingRealGps(false);
+        setGpsLoading(false);
+      },
+      { enableHighAccuracy: true, timeout: 6000 }
+    );
+  };
 
   // Xử lý xác nhận Check-in giao nộp rác
   const handleConfirmCheckIn = () => {
@@ -278,6 +389,11 @@ export default function EcoMap({ user }) {
       setCheckInModalOpen(false);
     }, 2800);
   };
+
+  // URL Google Maps Embed thực tế tại TP. Đà Nẵng theo tọa độ trạm đang chọn
+  const googleMapsEmbedUrl = activeStation
+    ? `https://maps.google.com/maps?q=${activeStation.coords.lat},${activeStation.coords.lng}&hl=vi&z=15&output=embed`
+    : `https://maps.google.com/maps?q=${DANANG_CENTER.lat},${DANANG_CENTER.lng}&hl=vi&z=13&output=embed`;
 
   return (
     <div className="page-wrapper container animate-fade-in" style={{ paddingBottom: "5rem" }}>
@@ -315,7 +431,7 @@ export default function EcoMap({ user }) {
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem", flexWrap: "wrap" }}>
               <span
                 style={{
                   display: "inline-flex",
@@ -330,7 +446,7 @@ export default function EcoMap({ user }) {
                   border: "1px solid rgba(16, 185, 129, 0.3)",
                 }}
               >
-                <MapPin size={13} /> Mạng Lưới Trạm Thu Gom EcoMap
+                <MapPin size={13} /> Bản Đồ Thực Tế TP. Đà Nẵng
               </span>
               <span
                 style={{
@@ -345,7 +461,7 @@ export default function EcoMap({ user }) {
                   color: "#60a5fa",
                 }}
               >
-                <Compass size={13} /> {DROP_OFF_STATIONS.length} Điểm Toàn Quốc
+                <Compass size={13} /> {DROP_OFF_STATIONS.length} Điểm / 6 Quận Nội Thành
               </span>
             </div>
 
@@ -357,66 +473,97 @@ export default function EcoMap({ user }) {
                 marginBottom: "0.4rem",
               }}
             >
-              Bản Đồ Trạm Thu Gom & Điểm Tái Chế Xanh
+              Bản Đồ Trạm Thu Gom & Tái Chế Đà Nẵng
             </h1>
             <p style={{ color: "var(--text-muted)", fontSize: "0.92rem", maxWidth: "700px", lineHeight: 1.6 }}>
-              Tra cứu chính xác vị trí các điểm nộp pin cũ, rác điện tử nguy hại, trạm thu mua ve chai tái chế và địa điểm đổi rác lấy quà sinh thái gần bạn nhất.
+              Tra cứu vị trí thực tế các điểm nộp pin cũ, rác điện tử nguy hại, trạm trung chuyển URENCO, cửa hàng Refill và điểm đổi rác lấy cây xanh trên địa bàn Thành phố Đà Nẵng.
             </p>
           </div>
 
-          {/* Nút chuyển đổi View Mode */}
-          <div
-            style={{
-              display: "inline-flex",
-              background: "rgba(15, 23, 42, 0.8)",
-              padding: "0.35rem",
-              borderRadius: "12px",
-              border: "1px solid var(--border-color)",
-            }}
-          >
+          {/* Nút chuyển đổi View Mode & Định vị GPS */}
+          <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
             <button
               type="button"
-              onClick={() => setViewMode("map")}
+              onClick={handleLocateMe}
+              disabled={gpsLoading}
               style={{
-                padding: "0.55rem 1rem",
-                borderRadius: "8px",
-                fontSize: "0.85rem",
+                padding: "0.6rem 0.95rem",
+                borderRadius: "10px",
+                fontSize: "0.83rem",
                 fontWeight: 600,
-                background: viewMode === "map" ? "rgba(16, 185, 129, 0.25)" : "transparent",
-                color: viewMode === "map" ? "#34d399" : "var(--text-muted)",
-                border: viewMode === "map" ? "1px solid rgba(16, 185, 129, 0.4)" : "1px solid transparent",
+                background: usingRealGps ? "rgba(16, 185, 129, 0.2)" : "rgba(30, 41, 59, 0.8)",
+                color: usingRealGps ? "#34d399" : "#e2e8f0",
+                border: usingRealGps
+                  ? "1px solid rgba(16, 185, 129, 0.45)"
+                  : "1px solid var(--border-color)",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "0.4rem",
               }}
+              title="Lấy tọa độ GPS hiện tại để tính khoảng cách chính xác đến các trạm tại Đà Nẵng"
             >
-              <MapIcon size={16} /> Chế Độ Bản Đồ
+              <LocateFixed size={15} />
+              {gpsLoading
+                ? "Đang định vị..."
+                : usingRealGps
+                ? "Đã bật GPS thực tế"
+                : "Định vị gần tôi"}
             </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("list")}
+
+            <div
               style={{
-                padding: "0.55rem 1rem",
-                borderRadius: "8px",
-                fontSize: "0.85rem",
-                fontWeight: 600,
-                background: viewMode === "list" ? "rgba(59, 130, 246, 0.25)" : "transparent",
-                color: viewMode === "list" ? "#60a5fa" : "var(--text-muted)",
-                border: viewMode === "list" ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid transparent",
-                cursor: "pointer",
                 display: "inline-flex",
-                alignItems: "center",
-                gap: "0.4rem",
+                background: "rgba(15, 23, 42, 0.8)",
+                padding: "0.35rem",
+                borderRadius: "12px",
+                border: "1px solid var(--border-color)",
               }}
             >
-              <List size={16} /> Danh Sách ({filteredStations.length})
-            </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("map")}
+                style={{
+                  padding: "0.5rem 0.95rem",
+                  borderRadius: "8px",
+                  fontSize: "0.84rem",
+                  fontWeight: 600,
+                  background: viewMode === "map" ? "rgba(16, 185, 129, 0.25)" : "transparent",
+                  color: viewMode === "map" ? "#34d399" : "var(--text-muted)",
+                  border: viewMode === "map" ? "1px solid rgba(16, 185, 129, 0.4)" : "1px solid transparent",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                }}
+              >
+                <MapIcon size={15} /> Bản Đồ
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("list")}
+                style={{
+                  padding: "0.5rem 0.95rem",
+                  borderRadius: "8px",
+                  fontSize: "0.84rem",
+                  fontWeight: 600,
+                  background: viewMode === "list" ? "rgba(59, 130, 246, 0.25)" : "transparent",
+                  color: viewMode === "list" ? "#60a5fa" : "var(--text-muted)",
+                  border: viewMode === "list" ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid transparent",
+                  cursor: "pointer",
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: "0.4rem",
+                }}
+              >
+                <List size={15} /> Danh Sách ({filteredStations.length})
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Toolbar Tìm Kiếm & Bộ Lọc Nhanh */}
+      {/* Toolbar Tìm Kiếm & Bộ Lọc Theo Quận Đà Nẵng */}
       <div
         className="glass-card"
         style={{
@@ -430,7 +577,7 @@ export default function EcoMap({ user }) {
         }}
       >
         {/* Ô Tìm Kiếm */}
-        <div style={{ position: "relative", flex: "1 1 280px" }}>
+        <div style={{ position: "relative", flex: "1 1 260px" }}>
           <Search
             size={18}
             style={{
@@ -443,7 +590,7 @@ export default function EcoMap({ user }) {
           />
           <input
             type="text"
-            placeholder="Tìm theo địa chỉ, quận huyện, tên rác tiếp nhận (pin, carton, lon)..."
+            placeholder="Tìm theo đường, phường, quận Đà Nẵng hoặc loại rác (pin, nhựa, carton)..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             style={{
@@ -458,25 +605,25 @@ export default function EcoMap({ user }) {
           />
         </div>
 
-        {/* Bộ chọn Tỉnh/Thành */}
+        {/* Bộ chọn Quận tại TP. Đà Nẵng */}
         <select
-          value={selectedCity}
-          onChange={(e) => setSelectedCity(e.target.value)}
+          value={selectedDistrict}
+          onChange={(e) => setSelectedDistrict(e.target.value)}
           style={{
             padding: "0.65rem 1rem",
             borderRadius: "10px",
-            background: "rgba(15, 23, 42, 0.6)",
+            background: "rgba(15, 23, 42, 0.85)",
             border: "1px solid var(--border-color)",
             color: "#ffffff",
             fontSize: "0.85rem",
             cursor: "pointer",
           }}
         >
-          <option value="ALL">Toàn Quốc (Tất cả)</option>
-          <option value="TP. Hồ Chí Minh">TP. Hồ Chí Minh</option>
-          <option value="Hà Nội">Hà Nội</option>
-          <option value="Đà Nẵng">Đà Nẵng</option>
-          <option value="Cần Thơ">Cần Thơ</option>
+          {DANANG_DISTRICTS.map((dist) => (
+            <option key={dist} value={dist}>
+              {dist === "ALL" ? "Toàn TP. Đà Nẵng (6 Quận)" : `Quận ${dist}`}
+            </option>
+          ))}
         </select>
 
         {/* Các tab phân loại rác */}
@@ -484,7 +631,7 @@ export default function EcoMap({ user }) {
           {[
             { id: "ALL", label: "Tất Cả Trạm" },
             { id: "HAZARDOUS", label: "Pin & Rác Nguy Hại", color: "#ef4444" },
-            { id: "RECYCLABLE", label: "Ve Chai & Tái Chế", color: "#10b981" },
+            { id: "RECYCLABLE", label: "URENCO & Tái Chế", color: "#10b981" },
             { id: "EXCHANGE_GIFT", label: "Đổi Rác Lấy Cây", color: "#8b5cf6" },
             { id: "REFILL_STATION", label: "Trạm Refill Xanh", color: "#06b6d4" },
           ].map((tab) => (
@@ -520,17 +667,15 @@ export default function EcoMap({ user }) {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))",
+            gridTemplateColumns: "repeat(auto-fit, minmax(340px, 1fr))",
             gap: "1.5rem",
             alignItems: "stretch",
           }}
         >
-          {/* Cột Trái: Trực Quan Hóa Bản Đồ Số Mô Phỏng */}
+          {/* Cột Trái: Bản Đồ Google Maps Thực Tế TP. Đà Nẵng + Thanh Chọn Trạm Nhanh */}
           <div
             className="glass-card"
             style={{
-              position: "relative",
-              minHeight: "520px",
               padding: "0",
               overflow: "hidden",
               borderRadius: "16px",
@@ -540,197 +685,157 @@ export default function EcoMap({ user }) {
               flexDirection: "column",
             }}
           >
-            {/* Thanh công cụ trên bản đồ */}
+            {/* Header bản đồ */}
             <div
               style={{
-                position: "absolute",
-                top: "14px",
-                left: "14px",
-                zIndex: 10,
+                padding: "0.75rem 1.1rem",
+                background: "rgba(15, 23, 42, 0.95)",
+                borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
                 display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                flexWrap: "wrap",
                 gap: "0.5rem",
               }}
             >
-              <div
-                style={{
-                  padding: "0.4rem 0.85rem",
-                  borderRadius: "8px",
-                  background: "rgba(15, 23, 42, 0.85)",
-                  backdropFilter: "blur(8px)",
-                  border: "1px solid var(--border-color)",
-                  fontSize: "0.76rem",
-                  color: "#ffffff",
-                  display: "flex",
-                  alignItems: "center",
-                  gap: "0.4rem",
-                  fontWeight: 600,
-                }}
-              >
-                <Compass size={14} style={{ color: "var(--primary)" }} />
-                <span>Khu Vực: {selectedCity === "ALL" ? "Đô Thị Trung Tâm" : selectedCity}</span>
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.82rem", color: "#f8fafc", fontWeight: 700 }}>
+                <Compass size={15} style={{ color: "var(--primary)" }} />
+                <span>
+                  Bản Đồ Số TP. Đà Nẵng • {selectedDistrict === "ALL" ? "6 Quận" : `Quận ${selectedDistrict}`}
+                </span>
               </div>
+              <span style={{ fontSize: "0.74rem", color: "#94a3b8", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+                <Crosshair size={13} style={{ color: "#3b82f6" }} />
+                {usingRealGps ? "Khoảng cách từ GPS của bạn" : "Mốc tính: Trung tâm Cầu Rồng"}
+              </span>
             </div>
 
-            {/* Simulated Radar / Map Grid Canvas */}
-            <div
-              style={{
-                position: "relative",
-                width: "100%",
-                height: "100%",
-                minHeight: "520px",
-                background:
-                  "radial-gradient(circle at 50% 50%, rgba(16, 185, 129, 0.08) 0%, transparent 60%), linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)",
-                backgroundSize: "100% 100%, 30px 30px, 30px 30px",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-              }}
-            >
-              {/* Vị trí của người dùng (GPS Marker) */}
-              <div
-                style={{
-                  position: "absolute",
-                  top: "50%",
-                  left: "50%",
-                  transform: "translate(-50%, -50%)",
-                  zIndex: 5,
-                  display: "flex",
-                  flexDirection: "column",
-                  alignItems: "center",
-                  pointerEvents: "none",
-                }}
-              >
-                <div
-                  style={{
-                    width: "20px",
-                    height: "20px",
-                    borderRadius: "50%",
-                    background: "#3b82f6",
-                    boxShadow: "0 0 0 8px rgba(59, 130, 246, 0.25), 0 0 20px #3b82f6",
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                  }}
-                >
-                  <Crosshair size={12} style={{ color: "#ffffff" }} />
-                </div>
-                <div
-                  style={{
-                    marginTop: "6px",
-                    background: "rgba(15, 23, 42, 0.9)",
-                    padding: "0.15rem 0.5rem",
-                    borderRadius: "4px",
-                    fontSize: "0.7rem",
-                    fontWeight: 700,
-                    color: "#60a5fa",
-                    whiteSpace: "nowrap",
-                    border: "1px solid rgba(59, 130, 246, 0.3)",
-                  }}
-                >
-                  Vị trí của bạn
-                </div>
-              </div>
-
-              {/* Ghim các điểm trạm trên bản đồ */}
-              {filteredStations.map((station) => {
-                const isActive = activeStation?.id === station.id;
-                return (
-                  <div
-                    key={station.id}
-                    onClick={() => setActiveStation(station)}
-                    style={{
-                      position: "absolute",
-                      top: station.mapPos.top,
-                      left: station.mapPos.left,
-                      transform: "translate(-50%, -100%)",
-                      cursor: "pointer",
-                      zIndex: isActive ? 20 : 10,
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      transition: "transform 0.2s ease",
-                    }}
-                    title={station.name}
-                  >
-                    <div
-                      style={{
-                        padding: "0.45rem",
-                        borderRadius: "50%",
-                        background: station.color,
-                        boxShadow: isActive
-                          ? `0 0 25px ${station.color}, 0 0 0 4px #ffffff`
-                          : `0 0 10px ${station.color}80`,
-                        color: "#ffffff",
-                        display: "flex",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        transform: isActive ? "scale(1.2)" : "scale(1)",
-                        transition: "all 0.2s",
-                      }}
-                    >
-                      {station.type === "HAZARDOUS" ? (
-                        <AlertTriangle size={15} />
-                      ) : station.type === "EXCHANGE_GIFT" ? (
-                        <Gift size={15} />
-                      ) : station.type === "REFILL_STATION" ? (
-                        <Droplet size={15} />
-                      ) : (
-                        <Recycle size={15} />
-                      )}
-                    </div>
-                    <div
-                      style={{
-                        marginTop: "4px",
-                        background: isActive ? "rgba(16, 185, 129, 0.95)" : "rgba(15, 23, 42, 0.85)",
-                        color: "#ffffff",
-                        padding: "0.15rem 0.5rem",
-                        borderRadius: "4px",
-                        fontSize: "0.68rem",
-                        fontWeight: 700,
-                        whiteSpace: "nowrap",
-                        maxWidth: "140px",
-                        overflow: "hidden",
-                        textOverflow: "ellipsis",
-                        border: `1px solid ${station.color}60`,
-                        boxShadow: "0 2px 8px rgba(0,0,0,0.5)",
-                      }}
-                    >
-                      {station.name.split("-")[0]}
-                    </div>
-                  </div>
-                );
-              })}
+            {/* Iframe Google Maps thực tế tại Đà Nẵng */}
+            <div style={{ position: "relative", width: "100%", height: "380px", background: "#0f172a" }}>
+              <iframe
+                title={activeStation ? activeStation.name : "Bản đồ TP. Đà Nẵng"}
+                src={googleMapsEmbedUrl}
+                width="100%"
+                height="100%"
+                style={{ border: 0, display: "block" }}
+                loading="lazy"
+                referrerPolicy="no-referrer-when-downgrade"
+                allowFullScreen
+              />
             </div>
 
-            {/* Chú thích màu sắc dưới bản đồ */}
+            {/* Danh sách chọn nhanh các điểm trạm tại Đà Nẵng ngay dưới bản đồ */}
             <div
               style={{
-                padding: "0.75rem 1.25rem",
-                background: "rgba(15, 23, 42, 0.9)",
+                padding: "0.9rem 1rem",
+                background: "rgba(15, 23, 42, 0.92)",
                 borderTop: "1px solid rgba(255, 255, 255, 0.08)",
                 display: "flex",
-                gap: "1rem",
-                alignItems: "center",
-                flexWrap: "wrap",
-                fontSize: "0.75rem",
-                color: "var(--text-muted)",
+                flexDirection: "column",
+                gap: "0.6rem",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#ef4444" }} />
-                <span>Rác Nguy Hại (Pin, E-waste)</span>
+              <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+                Chọn nhanh trạm tại Đà Nẵng ({filteredStations.length} điểm gần nhất):
               </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#10b981" }} />
-                <span>Rác Tái Chế (Ve chai, Giấy, Lon)</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#8b5cf6" }} />
-                <span>Đổi Rác Lấy Cây Xanh</span>
-              </div>
-              <div style={{ display: "flex", alignItems: "center", gap: "0.35rem" }}>
-                <span style={{ width: "10px", height: "10px", borderRadius: "50%", background: "#06b6d4" }} />
-                <span>Trạm Refill Không Chai Nhựa</span>
+
+              <div
+                style={{
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: "0.45rem",
+                  maxHeight: "195px",
+                  overflowY: "auto",
+                  paddingRight: "0.25rem",
+                }}
+              >
+                {filteredStations.map((station) => {
+                  const isActive = activeStation?.id === station.id;
+                  return (
+                    <button
+                      key={station.id}
+                      type="button"
+                      onClick={() => setActiveStationId(station.id)}
+                      style={{
+                        width: "100%",
+                        textAlign: "left",
+                        padding: "0.6rem 0.8rem",
+                        borderRadius: "10px",
+                        background: isActive ? "rgba(16, 185, 129, 0.16)" : "rgba(30, 41, 59, 0.55)",
+                        border: isActive
+                          ? `1px solid ${station.color}`
+                          : "1px solid rgba(255, 255, 255, 0.06)",
+                        color: "#ffffff",
+                        cursor: "pointer",
+                        display: "flex",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        gap: "0.65rem",
+                        transition: "all 0.2s ease",
+                      }}
+                    >
+                      <div style={{ display: "flex", alignItems: "center", gap: "0.6rem", minWidth: 0 }}>
+                        <span
+                          style={{
+                            width: "28px",
+                            height: "28px",
+                            borderRadius: "8px",
+                            background: `${station.color}25`,
+                            color: station.color,
+                            border: `1px solid ${station.color}50`,
+                            display: "inline-flex",
+                            alignItems: "center",
+                            justifyContent: "center",
+                            flexShrink: 0,
+                          }}
+                        >
+                          {station.type === "HAZARDOUS" ? (
+                            <AlertTriangle size={14} />
+                          ) : station.type === "EXCHANGE_GIFT" ? (
+                            <Gift size={14} />
+                          ) : station.type === "REFILL_STATION" ? (
+                            <Droplet size={14} />
+                          ) : (
+                            <Recycle size={14} />
+                          )}
+                        </span>
+                        <div style={{ minWidth: 0 }}>
+                          <div
+                            style={{
+                              fontSize: "0.83rem",
+                              fontWeight: 700,
+                              color: isActive ? "#ffffff" : "#e2e8f0",
+                              whiteSpace: "nowrap",
+                              overflow: "hidden",
+                              textOverflow: "ellipsis",
+                            }}
+                          >
+                            {station.name}
+                          </div>
+                          <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
+                            Quận {station.district} • {station.typeName}
+                          </div>
+                        </div>
+                      </div>
+                      <span
+                        style={{
+                          fontSize: "0.75rem",
+                          fontWeight: 700,
+                          color: "var(--primary-light)",
+                          whiteSpace: "nowrap",
+                          flexShrink: 0,
+                        }}
+                      >
+                        {station.distance}
+                      </span>
+                    </button>
+                  );
+                })}
+                {filteredStations.length === 0 && (
+                  <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", padding: "0.75rem 0", textAlign: "center" }}>
+                    Không tìm thấy trạm phù hợp với bộ lọc hiện tại.
+                  </div>
+                )}
               </div>
             </div>
           </div>
@@ -747,14 +852,15 @@ export default function EcoMap({ user }) {
                   display: "flex",
                   flexDirection: "column",
                   gap: "1.25rem",
+                  height: "100%",
                 }}
               >
                 {/* Header Trạm */}
                 <div>
-                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: "0.4rem" }}>
+                  <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.45rem" }}>
                     <span
                       style={{
-                        padding: "0.2rem 0.65rem",
+                        padding: "0.22rem 0.65rem",
                         borderRadius: "9999px",
                         fontSize: "0.74rem",
                         fontWeight: 700,
@@ -765,22 +871,22 @@ export default function EcoMap({ user }) {
                     >
                       {activeStation.typeName}
                     </span>
-                    <span style={{ fontSize: "0.82rem", color: "var(--primary-light)", fontWeight: 700 }}>
-                      Cách bạn: {activeStation.distance}
+                    <span style={{ fontSize: "0.82rem", color: "var(--primary-light)", fontWeight: 700, whiteSpace: "nowrap" }}>
+                      Cách {usingRealGps ? "bạn" : "Cầu Rồng"}: {activeStation.distance}
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginBottom: "0.4rem" }}>
+                  <h3 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginBottom: "0.45rem" }}>
                     {activeStation.name}
                   </h3>
 
-                  <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "0.4rem" }}>
-                    <MapPin size={15} style={{ color: "var(--primary)" }} />
+                  <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", display: "flex", alignItems: "flex-start", gap: "0.4rem", lineHeight: 1.5 }}>
+                    <MapPin size={15} style={{ color: "var(--primary)", flexShrink: 0, marginTop: "2px" }} />
                     <span>{activeStation.address}</span>
                   </div>
                 </div>
 
-                {/* Giờ mở cửa & Liên hệ */}
+                {/* Giờ mở cửa, Liên hệ & Tọa độ */}
                 <div
                   style={{
                     padding: "0.85rem 1rem",
@@ -794,12 +900,18 @@ export default function EcoMap({ user }) {
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#f8fafc" }}>
-                    <Clock size={15} style={{ color: "#f59e0b" }} />
+                    <Clock size={15} style={{ color: "#f59e0b", flexShrink: 0 }} />
                     <span>Giờ mở cửa: <strong>{activeStation.openingHours}</strong></span>
                   </div>
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#f8fafc" }}>
-                    <Phone size={15} style={{ color: "#3b82f6" }} />
-                    <span>Hotline hỗ trợ: <strong>{activeStation.hotline}</strong></span>
+                    <Phone size={15} style={{ color: "#3b82f6", flexShrink: 0 }} />
+                    <span>Hotline liên hệ: <strong>{activeStation.hotline}</strong></span>
+                  </div>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#94a3b8", fontSize: "0.78rem" }}>
+                    <Crosshair size={14} style={{ color: "#10b981", flexShrink: 0 }} />
+                    <span>
+                      Tọa độ GPS: {activeStation.coords.lat.toFixed(4)}° N, {activeStation.coords.lng.toFixed(4)}° E (Quận {activeStation.district})
+                    </span>
                   </div>
                 </div>
 
@@ -828,7 +940,7 @@ export default function EcoMap({ user }) {
                   </div>
                 </div>
 
-                {/* Điểm thưởng & Quà tặng */}
+                {/* Điểm thưởng & Thông tin thực tế */}
                 <div
                   style={{
                     padding: "1rem",
@@ -840,7 +952,7 @@ export default function EcoMap({ user }) {
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.3rem" }}>
                     <Award size={18} style={{ color: "var(--primary-light)" }} />
                     <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#ffffff" }}>
-                      Quyền Lợi & Phần Thưởng: {activeStation.reward}
+                      Quyền Lợi & Thông Tin Trạm: {activeStation.reward}
                     </span>
                   </div>
                   <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", margin: 0, lineHeight: 1.5 }}>
@@ -848,7 +960,7 @@ export default function EcoMap({ user }) {
                   </p>
                 </div>
 
-                {/* Hàng nút hành động: Check-in & Google Maps */}
+                {/* Hàng nút hành động: Check-in & Chỉ Đường Google Maps chuẩn tọa độ */}
                 <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "auto" }}>
                   <button
                     type="button"
@@ -870,9 +982,7 @@ export default function EcoMap({ user }) {
                   </button>
 
                   <a
-                    href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-                      activeStation.name + " " + activeStation.address
-                    )}`}
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${activeStation.coords.lat},${activeStation.coords.lng}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="btn"
@@ -888,13 +998,13 @@ export default function EcoMap({ user }) {
                       gap: "0.4rem",
                     }}
                   >
-                    <Navigation size={16} /> Chỉ Đường
+                    <Navigation size={16} /> Chỉ Đường Maps
                   </a>
                 </div>
               </div>
             ) : (
               <div className="glass-card" style={{ padding: "3rem", textAlign: "center", color: "var(--text-muted)" }}>
-                Vui lòng nhấp vào một điểm trạm trên bản đồ để xem thông tin chi tiết.
+                Không có điểm thu gom nào khớp với bộ lọc. Hãy thử chọn "Toàn TP. Đà Nẵng (6 Quận)".
               </div>
             )}
           </div>
@@ -938,7 +1048,7 @@ export default function EcoMap({ user }) {
                     {station.typeName}
                   </span>
                   <span style={{ fontSize: "0.78rem", color: "var(--primary-light)", fontWeight: 700 }}>
-                    {station.distance}
+                    {station.distance} • Q. {station.district}
                   </span>
                 </div>
 
@@ -946,8 +1056,8 @@ export default function EcoMap({ user }) {
                   {station.name}
                 </h4>
 
-                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", display: "flex", alignItems: "center", gap: "0.3rem", marginBottom: "0.6rem" }}>
-                  <MapPin size={14} style={{ color: "var(--primary)" }} />
+                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", display: "flex", alignItems: "flex-start", gap: "0.3rem", marginBottom: "0.6rem" }}>
+                  <MapPin size={14} style={{ color: "var(--primary)", flexShrink: 0, marginTop: "2px" }} />
                   <span>{station.address}</span>
                 </div>
 
@@ -964,7 +1074,7 @@ export default function EcoMap({ user }) {
                 <button
                   type="button"
                   onClick={() => {
-                    setActiveStation(station);
+                    setActiveStationId(station.id);
                     setViewMode("map");
                   }}
                   style={{
@@ -1048,7 +1158,7 @@ export default function EcoMap({ user }) {
                   +15 Eco-points đã được cộng vào tài khoản của bạn! 🎉
                 </p>
                 <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", maxWidth: "380px", margin: "0 auto" }}>
-                  Cảm ơn bạn đã đồng hành bảo vệ môi trường và giữ gìn cảnh quan đô thị sạch đẹp.
+                  Cảm ơn bạn đã chung tay xây dựng Thành phố Đà Nẵng xanh - sạch - đẹp.
                 </p>
               </div>
             ) : (
