@@ -88,38 +88,46 @@ export default function Scan({ user }) {
       const predictionData = await predictWasteImage(selectedFile);
       setResult({ ...predictionData, previewUrl });
 
-      // 2. Đồng bộ kết quả vào Firestore (kèm fallback LocalStorage an toàn)
+      // 2. Đồng bộ kết quả vào Firestore + cache cục bộ LocalStorage an toàn
       if (user && predictionData.type !== "UNKNOWN") {
+        const localRecord = {
+          id: `local_${Date.now()}`,
+          userId: user.uid,
+          userEmail: user.email || "",
+          className: predictionData.class,
+          vietnameseName: predictionData.vietnamese_name || predictionData.class,
+          wasteType: predictionData.type,
+          confidence: predictionData.confidence,
+          guide: predictionData.guide,
+          color: predictionData.color,
+          createdAt: new Date().toISOString(),
+        };
+
         try {
-          await addDoc(collection(db, "history"), {
+          const docRef = await addDoc(collection(db, "history"), {
             userId: user.uid,
             userEmail: user.email || "",
             className: predictionData.class,
+            vietnameseName: predictionData.vietnamese_name || predictionData.class,
             wasteType: predictionData.type,
             confidence: predictionData.confidence,
             guide: predictionData.guide,
             color: predictionData.color,
             createdAt: serverTimestamp(),
           });
+          localRecord.id = docRef.id;
         } catch (dbErr) {
-          console.warn("Lưu Firestore history không thành công, lưu dự phòng LocalStorage:", dbErr);
-          try {
-            const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
-            localHistory.unshift({
-              id: `local_${Date.now()}`,
-              userId: user.uid,
-              userEmail: user.email || "",
-              className: predictionData.class,
-              wasteType: predictionData.type,
-              confidence: predictionData.confidence,
-              guide: predictionData.guide,
-              color: predictionData.color,
-              createdAt: new Date().toISOString(),
-            });
-            localStorage.setItem("ecosort_user_history", JSON.stringify(localHistory));
-          } catch (e) {
-            console.error("Lỗi lưu LocalStorage:", e);
-          }
+          console.warn("Lưu Firestore history không thành công, giữ bản dự phòng LocalStorage:", dbErr);
+        }
+
+        // Luôn lưu cache cục bộ để trang Lịch Sử & Thống Kê hiển thị tức thì kể cả khi Firestore chậm/offline
+        try {
+          const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
+          const list = Array.isArray(localHistory) ? localHistory : [];
+          list.unshift(localRecord);
+          localStorage.setItem("ecosort_user_history", JSON.stringify(list.slice(0, 200)));
+        } catch (e) {
+          console.error("Lỗi lưu LocalStorage:", e);
         }
       }
     } catch (err) {
