@@ -102,12 +102,15 @@ export default function Navbar({ user }) {
       }}
     >
       <div
-        className="container"
+        className="container navbar-inner"
         style={{
+          maxWidth: "1380px",
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
+          gap: "0.75rem",
           height: "72px",
+          flexWrap: "nowrap",
         }}
       >
         {/* Brand Logo & Trạng Thái Hệ Thống */}
@@ -116,8 +119,10 @@ export default function Navbar({ user }) {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "0.65rem",
+            gap: "0.6rem",
             textDecoration: "none",
+            flexShrink: 0,
+            whiteSpace: "nowrap",
           }}
         >
           <div
@@ -206,8 +211,10 @@ export default function Navbar({ user }) {
         <div
           style={{
             display: "none",
-            gap: "0.4rem",
+            gap: "0.3rem",
             alignItems: "center",
+            flexWrap: "nowrap",
+            minWidth: 0,
           }}
           className="desktop-nav-container"
         >
@@ -221,11 +228,13 @@ export default function Navbar({ user }) {
                 return {
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "0.45rem",
-                  padding: isAdminItem ? "0.45rem 0.85rem" : "0.5rem 0.85rem",
+                  gap: "0.38rem",
+                  padding: isAdminItem ? "0.42rem 0.7rem" : "0.45rem 0.72rem",
                   borderRadius: "8px",
-                  fontSize: "0.9rem",
+                  fontSize: "0.87rem",
                   fontWeight: isActive ? 600 : 500,
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                   color: isActive 
                     ? "#ffffff" 
                     : isAdminItem 
@@ -277,19 +286,25 @@ export default function Navbar({ user }) {
 
         {/* Desktop Auth Controls & Vai Trò Người Dùng */}
         <div
-          style={{ display: "none", alignItems: "center", gap: "0.85rem" }}
+          style={{
+            display: "none",
+            alignItems: "center",
+            gap: "0.6rem",
+            flexShrink: 0,
+            whiteSpace: "nowrap",
+          }}
           className="desktop-auth-container"
         >
           {user ? (
-            <div style={{ display: "flex", alignItems: "center", gap: "0.75rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "nowrap" }}>
               {/* Profile Pill kèm Huy hiệu Phân Quyền */}
               <Link
                 to="/profile"
                 style={{
                   display: "flex",
                   alignItems: "center",
-                  gap: "0.55rem",
-                  padding: "0.4rem 0.85rem",
+                  gap: "0.5rem",
+                  padding: "0.32rem 0.72rem",
                   background: role === "admin" 
                     ? "rgba(16, 185, 129, 0.12)" 
                     : "rgba(30, 41, 59, 0.75)",
@@ -300,6 +315,8 @@ export default function Navbar({ user }) {
                   textDecoration: "none",
                   transition: "all 0.2s ease",
                   cursor: "pointer",
+                  flexShrink: 0,
+                  whiteSpace: "nowrap",
                 }}
                 className="navbar-profile-pill"
                 title={`Vai trò: ${roleConfig.label} - Bấm để xem hồ sơ`}
@@ -364,8 +381,9 @@ export default function Navbar({ user }) {
               {/* Nút Đăng Xuất */}
               <button
                 onClick={handleLogout}
+                className="navbar-logout-btn"
                 style={{
-                  padding: "0.45rem 0.85rem",
+                  padding: "0.45rem 0.75rem",
                   background: "rgba(239, 68, 68, 0.12)",
                   color: "#f87171",
                   border: "1px solid rgba(239, 68, 68, 0.25)",
@@ -374,17 +392,19 @@ export default function Navbar({ user }) {
                   cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "0.4rem",
+                  gap: "0.35rem",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
                 title="Đăng xuất khỏi hệ thống"
               >
-                <LogOut size={16} />
-                Đăng Xuất
+                <LogOut size={15} />
+                <span>Đăng Xuất</span>
               </button>
             </div>
           ) : (
             // Trạng thái Chưa đăng nhập (Khách)
-            <div style={{ display: "flex", alignItems: "center", gap: "0.6rem" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.55rem", flexWrap: "nowrap" }}>
               <span
                 style={{
                   fontSize: "0.75rem",
@@ -396,25 +416,28 @@ export default function Navbar({ user }) {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "0.3rem",
+                  whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
                 title="Bạn đang truy cập ở chế độ Khách công khai"
               >
                 👤 Khách
               </span>
 
-              <Link to="/login">
+              <Link to="/login" style={{ flexShrink: 0 }}>
                 <button
                   style={{
-                    padding: "0.5rem 0.95rem",
+                    padding: "0.48rem 0.9rem",
                     background: "rgba(30, 41, 59, 0.8)",
                     color: "var(--text-main)",
                     border: "1px solid var(--border-color)",
                     borderRadius: "8px",
-                    fontSize: "0.875rem",
+                    fontSize: "0.85rem",
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "0.4rem",
+                    gap: "0.38rem",
                     cursor: "pointer",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   <LogIn size={16} />
@@ -422,17 +445,18 @@ export default function Navbar({ user }) {
                 </button>
               </Link>
 
-              <Link to="/register">
+              <Link to="/register" style={{ flexShrink: 0 }}>
                 <button
                   className="btn-primary"
                   style={{
-                    padding: "0.5rem 1.1rem",
+                    padding: "0.48rem 1rem",
                     borderRadius: "8px",
-                    fontSize: "0.875rem",
+                    fontSize: "0.85rem",
                     display: "inline-flex",
                     alignItems: "center",
-                    gap: "0.4rem",
+                    gap: "0.38rem",
                     cursor: "pointer",
+                    whiteSpace: "nowrap",
                   }}
                 >
                   <UserPlus size={16} />

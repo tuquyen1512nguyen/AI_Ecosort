@@ -692,8 +692,17 @@ button:active {
    Comprehensive Multi-Screen Responsive System (Mobile, Tablet, Desktop)
    ========================================================================== */
 
-/* 1. Navbar Responsive Adaptations */
-@media (max-width: 1040px) {
+/* 1. Navbar Responsive Adaptations (Chống nhảy 2 dòng ở mọi độ rộng màn hình) */
+.desktop-nav-container,
+.desktop-auth-container,
+.desktop-nav-link,
+.navbar-logout-btn,
+.navbar-profile-pill {
+  white-space: nowrap !important;
+  flex-wrap: nowrap !important;
+}
+
+@media (max-width: 1099px) {
   .desktop-nav-container,
   .desktop-auth-container {
     display: none !important;
@@ -703,7 +712,7 @@ button:active {
   }
 }
 
-@media (min-width: 1041px) {
+@media (min-width: 1100px) {
   .desktop-nav-container {
     display: flex !important;
   }
@@ -715,17 +724,31 @@ button:active {
   }
 }
 
-@media (min-width: 1041px) and (max-width: 1220px) {
+@media (min-width: 1100px) and (max-width: 1340px) {
+  .navbar-inner {
+    padding: 0 1rem !important;
+    gap: 0.5rem !important;
+  }
+  .brand-subtitle {
+    display: none !important;
+  }
+  .desktop-nav-container {
+    gap: 0.2rem !important;
+  }
   .desktop-nav-link {
-    padding: 0.45rem 0.65rem !important;
-    font-size: 0.85rem !important;
-    gap: 0.35rem !important;
+    padding: 0.4rem 0.58rem !important;
+    font-size: 0.82rem !important;
+    gap: 0.3rem !important;
   }
   .navbar-profile-pill {
-    padding: 0.35rem 0.65rem !important;
+    padding: 0.3rem 0.6rem !important;
   }
   .navbar-profile-pill span:first-of-type {
-    max-width: 90px !important;
+    max-width: 85px !important;
+  }
+  .navbar-logout-btn {
+    padding: 0.4rem 0.62rem !important;
+    font-size: 0.78rem !important;
   }
 }
 
