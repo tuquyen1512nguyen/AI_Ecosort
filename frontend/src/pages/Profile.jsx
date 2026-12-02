@@ -8,6 +8,8 @@ import {
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { logoutUser } from "../utils/authService";
+import LocationManager from "../components/LocationManager";
+import { getCurrentUserLocation } from "../api/locationAPI";
 import {
   User,
   Mail,
@@ -151,6 +153,29 @@ export default function Profile({ user }) {
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
   const [errorMsg, setErrorMsg] = useState("");
+  const [savedLocation, setSavedLocation] = useState(null);
+
+  // Tải vị trí đã lưu từ Backend API cho tài khoản đang đăng nhập (không tự động gọi GPS)
+  useEffect(() => {
+    let active = true;
+    async function loadLocation() {
+      if (!user) {
+        if (active) setSavedLocation(null);
+        return;
+      }
+      const loc = await getCurrentUserLocation(user);
+      if (active && loc) {
+        setSavedLocation(loc);
+        if (loc.address) {
+          setAddress((prev) => prev || loc.address);
+        }
+      }
+    }
+    loadLocation();
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // 1. Tải thông tin hồ sơ và thống kê từ Firestore / LocalStorage
   useEffect(() => {
@@ -876,7 +901,20 @@ export default function Profile({ user }) {
           TAB 1: FORM CHỈNH SỬA THÔNG TIN CÁ NHÂN & ĐỊA BÀN PHÂN LOẠI RÁC
           ========================================================================= */}
       {activeTab === "info" && (
-        <form onSubmit={handleSaveProfile} className="glass-card" style={{ padding: "2rem" }}>
+        <div>
+          {/* Khối Quản Lý Vị Trí Hiện Tại (Đồng bộ với Bản Đồ Trạm EcoMap) */}
+          <LocationManager
+            user={user}
+            locationData={savedLocation}
+            onLocationUpdated={(loc) => {
+              setSavedLocation(loc);
+              if (loc?.address) setAddress(loc.address);
+            }}
+            onLocationCleared={() => setSavedLocation(null)}
+            mode="full"
+          />
+
+          <form onSubmit={handleSaveProfile} className="glass-card" style={{ padding: "2rem" }}>
           <div style={{ marginBottom: "1.75rem" }}>
             <h3 style={{ fontSize: "1.25rem", fontWeight: 700, marginBottom: "0.35rem" }}>
               Cập Nhật Hồ Sơ Công Dân Sống Xanh
@@ -1125,6 +1163,7 @@ export default function Profile({ user }) {
             </button>
           </div>
         </form>
+        </div>
       )}
 
       {/* =========================================================================

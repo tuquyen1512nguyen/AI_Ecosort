@@ -21,6 +21,9 @@ backend/weights/*_old.pt
 backend/weights/*.old.pt
 .ultralytics/
 backend/.ultralytics/
+backend/Ultralytics/
+backend/data/user_locations.json
+backend/data/*.tmp
 
 # Build outputs
 frontend/dist/
