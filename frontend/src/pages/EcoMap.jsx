@@ -19,6 +19,8 @@ import {
   Droplet,
   LocateFixed,
 } from "lucide-react";
+import LocationManager from "../components/LocationManager";
+import { getCurrentUserLocation } from "../api/locationAPI";
 
 // Tọa độ trung tâm TP. Đà Nẵng (Khu vực Cầu Rồng - Sông Hàn) làm mốc mặc định khi chưa bật GPS
 const DANANG_CENTER = { lat: 16.0611, lng: 108.2274 };
@@ -293,10 +295,52 @@ export default function EcoMap({ user }) {
   const [selectedDistrict, setSelectedDistrict] = useState("ALL");
   const [viewMode, setViewMode] = useState("map"); // "map" | "list"
 
-  // Vị trí GPS thực tế của người dùng (mặc định trung tâm Đà Nẵng)
+  // Vị trí hiện tại của người dùng (mặc định trung tâm Đà Nẵng khi chưa có vị trí đã lưu)
   const [userCoords, setUserCoords] = useState(DANANG_CENTER);
   const [usingRealGps, setUsingRealGps] = useState(false);
-  const [gpsLoading, setGpsLoading] = useState(false);
+  const [savedLocation, setSavedLocation] = useState(null);
+
+  // Tải vị trí đã lưu của người dùng đang đăng nhập từ Backend (KHÔNG tự động bật GPS)
+  useEffect(() => {
+    let active = true;
+    async function loadSavedLocation() {
+      if (!user) {
+        if (active) {
+          setSavedLocation(null);
+          setUserCoords(DANANG_CENTER);
+          setUsingRealGps(false);
+        }
+        return;
+      }
+      const loc = await getCurrentUserLocation(user);
+      if (!active) return;
+      if (loc) {
+        setSavedLocation(loc);
+        if (loc.latitude != null && loc.longitude != null) {
+          setUserCoords({ lat: Number(loc.latitude), lng: Number(loc.longitude) });
+          setUsingRealGps(true);
+        }
+      }
+    }
+    loadSavedLocation();
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const handleUserLocationUpdated = (loc) => {
+    setSavedLocation(loc);
+    if (loc?.latitude != null && loc?.longitude != null) {
+      setUserCoords({ lat: Number(loc.latitude), lng: Number(loc.longitude) });
+      setUsingRealGps(true);
+    }
+  };
+
+  const handleUserLocationCleared = () => {
+    setSavedLocation(null);
+    setUserCoords(DANANG_CENTER);
+    setUsingRealGps(false);
+  };
 
   // Trạm đang được chọn để xem chi tiết & ghim trên Google Maps
   const [activeStationId, setActiveStationId] = useState(DROP_OFF_STATIONS[0].id);
@@ -353,31 +397,6 @@ export default function EcoMap({ user }) {
     const found = filteredStations.find((s) => s.id === activeStationId);
     return found || filteredStations[0] || null;
   }, [filteredStations, activeStationId]);
-
-  // Định vị GPS thực tế từ trình duyệt
-  const handleLocateMe = () => {
-    if (!navigator.geolocation) {
-      alert("Trình duyệt của bạn không hỗ trợ định vị GPS.");
-      return;
-    }
-    setGpsLoading(true);
-    navigator.geolocation.getCurrentPosition(
-      (pos) => {
-        setUserCoords({
-          lat: pos.coords.latitude,
-          lng: pos.coords.longitude,
-        });
-        setUsingRealGps(true);
-        setGpsLoading(false);
-      },
-      () => {
-        setUserCoords(DANANG_CENTER);
-        setUsingRealGps(false);
-        setGpsLoading(false);
-      },
-      { enableHighAccuracy: true, timeout: 6000 }
-    );
-  };
 
   // Xử lý xác nhận Check-in giao nộp rác
   const handleConfirmCheckIn = () => {
@@ -480,37 +499,8 @@ export default function EcoMap({ user }) {
             </p>
           </div>
 
-          {/* Nút chuyển đổi View Mode & Định vị GPS */}
+          {/* Nút chuyển đổi View Mode */}
           <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap", alignItems: "center" }}>
-            <button
-              type="button"
-              onClick={handleLocateMe}
-              disabled={gpsLoading}
-              style={{
-                padding: "0.6rem 0.95rem",
-                borderRadius: "10px",
-                fontSize: "0.83rem",
-                fontWeight: 600,
-                background: usingRealGps ? "rgba(16, 185, 129, 0.2)" : "rgba(30, 41, 59, 0.8)",
-                color: usingRealGps ? "#34d399" : "#e2e8f0",
-                border: usingRealGps
-                  ? "1px solid rgba(16, 185, 129, 0.45)"
-                  : "1px solid var(--border-color)",
-                cursor: "pointer",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.4rem",
-              }}
-              title="Lấy tọa độ GPS hiện tại để tính khoảng cách chính xác đến các trạm tại Đà Nẵng"
-            >
-              <LocateFixed size={15} />
-              {gpsLoading
-                ? "Đang định vị..."
-                : usingRealGps
-                ? "Đã bật GPS thực tế"
-                : "Định vị gần tôi"}
-            </button>
-
             <div
               style={{
                 display: "inline-flex",
@@ -562,6 +552,15 @@ export default function EcoMap({ user }) {
           </div>
         </div>
       </div>
+
+      {/* Khối Quản Lý & Cập Nhật Vị Trí Người Dùng (GPS / Thủ Công) */}
+      <LocationManager
+        user={user}
+        locationData={savedLocation}
+        onLocationUpdated={handleUserLocationUpdated}
+        onLocationCleared={handleUserLocationCleared}
+        mode="compact"
+      />
 
       {/* Toolbar Tìm Kiếm & Bộ Lọc Theo Quận Đà Nẵng */}
       <div

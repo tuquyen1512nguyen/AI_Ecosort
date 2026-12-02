@@ -1,9 +1,20 @@
 import React, { useEffect, useState } from "react";
-import { collection, query, where, orderBy, getDocs } from "firebase/firestore";
+import { collection, query, where, getDocs } from "firebase/firestore";
 import { db } from "../firebase";
 import HistoryItem from "../components/HistoryItem";
 import { Link } from "react-router-dom";
 import { History as HistoryIcon, Search, X, LogIn, Scan, Sparkles, Filter } from "lucide-react";
+
+/**
+ * Chuẩn hóa mốc thời gian (Firestore Timestamp hoặc ISO string) sang milliseconds để sắp xếp
+ */
+function toTimestampMs(createdAt) {
+  if (!createdAt) return 0;
+  if (typeof createdAt?.toMillis === "function") return createdAt.toMillis();
+  if (typeof createdAt?.seconds === "number") return createdAt.seconds * 1000;
+  const parsed = Date.parse(createdAt);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
 
 /**
  * Trang Lịch Sử Quét Rác Cá Nhân
@@ -21,37 +32,52 @@ export default function History({ user }) {
         return;
       }
 
+      const readLocalUserHistory = () => {
+        try {
+          const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
+          if (!Array.isArray(localHistory)) return [];
+          return localHistory.filter((item) => !item.userId || item.userId === user.uid);
+        } catch {
+          return [];
+        }
+      };
+
       try {
         setLoading(true);
+        // Chỉ lọc theo userId (không dùng orderBy trên Firestore để tránh lỗi thiếu Composite Index)
         const q = query(
           collection(db, "history"),
-          where("userId", "==", user.uid),
-          orderBy("createdAt", "desc")
+          where("userId", "==", user.uid)
         );
 
         const querySnapshot = await getDocs(q);
-        const docs = querySnapshot.docs.map((doc) => ({
-          id: doc.id,
-          ...doc.data(),
+        const firestoreDocs = querySnapshot.docs.map((docSnap) => ({
+          id: docSnap.id,
+          ...docSnap.data(),
         }));
 
-        if (docs.length > 0) {
-          setHistoryList(docs);
-        } else {
-          // Fallback đọc lịch sử từ LocalStorage nếu Firestore chưa có dữ liệu
-          const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
-          const userLocalHistory = localHistory.filter((item) => !item.userId || item.userId === user.uid);
-          setHistoryList(userLocalHistory);
+        // Gộp dữ liệu Firestore và LocalStorage (khử trùng theo id), sau đó sắp xếp mới nhất trước
+        const localDocs = readLocalUserHistory();
+        const mergedMap = new Map();
+        for (const item of firestoreDocs) {
+          mergedMap.set(item.id, item);
         }
+        for (const item of localDocs) {
+          if (!mergedMap.has(item.id)) {
+            mergedMap.set(item.id, item);
+          }
+        }
+
+        const mergedList = Array.from(mergedMap.values()).sort(
+          (a, b) => toTimestampMs(b.createdAt) - toTimestampMs(a.createdAt)
+        );
+        setHistoryList(mergedList);
       } catch (error) {
         console.warn("Lỗi khi tải lịch sử Firestore, đọc LocalStorage:", error);
-        try {
-          const localHistory = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
-          const userLocalHistory = localHistory.filter((item) => !item.userId || item.userId === user.uid);
-          setHistoryList(userLocalHistory);
-        } catch (e) {
-          console.error("Lỗi đọc LocalStorage:", e);
-        }
+        const localDocs = readLocalUserHistory().sort(
+          (a, b) => toTimestampMs(b.createdAt) - toTimestampMs(a.createdAt)
+        );
+        setHistoryList(localDocs);
       } finally {
         setLoading(false);
       }
