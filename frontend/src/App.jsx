@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Routes, Route, Link } from "react-router-dom";
-import { onAuthStateChanged } from "firebase/auth";
-import { auth } from "./firebase";
+import { subscribeAuthState } from "./utils/authService";
 import { Leaf, Heart, Shield, Cpu, ExternalLink, Crown, LogIn } from "lucide-react";
 
 // Components
@@ -31,9 +30,9 @@ export default function App() {
   const [user, setUser] = useState(null);
   const [authChecking, setAuthChecking] = useState(true);
 
-  // Lắng nghe thay đổi trạng thái đăng nhập Firebase Auth
+  // Lắng nghe thay đổi trạng thái đăng nhập (Firebase Auth + Local Auth Fallback)
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+    const unsubscribe = subscribeAuthState((currentUser) => {
       setUser(currentUser);
       setAuthChecking(false);
     });

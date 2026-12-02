@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { signInWithEmailAndPassword } from "firebase/auth";
-import { auth } from "../firebase";
+import { loginUser } from "../utils/authService";
 import { LogIn, Mail, Lock, Eye, EyeOff, AlertCircle, Leaf, Sparkles } from "lucide-react";
 
 /**
@@ -20,7 +19,7 @@ export default function Login() {
     try {
       setLoading(true);
       setError("");
-      await signInWithEmailAndPassword(auth, email, password);
+      await loginUser({ email, password });
       navigate("/scan");
     } catch (err) {
       console.error(err);

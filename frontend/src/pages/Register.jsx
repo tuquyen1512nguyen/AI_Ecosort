@@ -1,8 +1,6 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { createUserWithEmailAndPassword, updateProfile } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
-import { auth, db } from "../firebase";
+import { registerUser } from "../utils/authService";
 import { UserPlus, Mail, Lock, Eye, EyeOff, AlertCircle, Leaf, User } from "lucide-react";
 
 /**
@@ -32,29 +30,16 @@ export default function Register() {
     try {
       setLoading(true);
       setError("");
-      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-      const user = userCredential.user;
-
-      if (displayName) {
-        await updateProfile(user, { displayName });
-      }
-
-      // Khởi tạo document hồ sơ người dùng trong Firestore
-      const assignedRole = email.toLowerCase().endsWith("@ecosort.ai") ? "admin" : "user";
-      await setDoc(doc(db, "users", user.uid), {
-        uid: user.uid,
-        displayName: displayName || email.split("@")[0],
-        email: user.email,
-        ecoPoints: assignedRole === "admin" ? 500 : 0,
-        role: assignedRole,
-        createdAt: serverTimestamp(),
-      });
-
+      await registerUser({ email, password, displayName });
       navigate("/scan");
     } catch (err) {
       console.error(err);
       if (err.code === "auth/email-already-in-use") {
         setError("Email này đã được sử dụng. Vui lòng đăng nhập hoặc chọn email khác.");
+      } else if (err.code === "auth/invalid-email") {
+        setError("Địa chỉ email không hợp lệ. Vui lòng kiểm tra lại.");
+      } else if (err.code === "auth/weak-password") {
+        setError("Mật khẩu quá yếu. Vui lòng dùng ít nhất 6 ký tự.");
       } else {
         setError(err.message || "Đăng ký không thành công.");
       }

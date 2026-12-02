@@ -3,11 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { 
   updateProfile, 
   updatePassword, 
-  sendEmailVerification, 
-  signOut 
+  sendEmailVerification
 } from "firebase/auth";
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import { logoutUser } from "../utils/authService";
 import {
   User,
   Mail,
@@ -404,7 +404,7 @@ export default function Profile({ user }) {
   // Đăng xuất
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await logoutUser();
       navigate("/login");
     } catch (err) {
       console.error(err);

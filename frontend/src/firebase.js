@@ -1,13 +1,23 @@
 // ============================================================================
-// Firebase Configuration Skeleton - EcoSort AI
+// Firebase Configuration - EcoSort AI
 // ============================================================================
 import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
-// TODO: Điền các giá trị cấu hình Firebase từ Console của bạn
+const rawApiKey = import.meta.env.VITE_FIREBASE_API_KEY || "";
+
+// Kiểm tra xem dự án đã được cấu hình Firebase API Key thực hay chưa
+export const isFirebaseConfigured = Boolean(
+  rawApiKey &&
+    rawApiKey !== "AIzaSyDummyKeyPlaceholder" &&
+    !rawApiKey.includes("YOUR_") &&
+    rawApiKey.startsWith("AIza") &&
+    rawApiKey.length > 25
+);
+
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyDummyKeyPlaceholder",
+  apiKey: rawApiKey || "AIzaSyDummyKeyPlaceholder",
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "ecosort-ai.firebaseapp.com",
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "ecosort-ai",
   storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "ecosort-ai.appspot.com",

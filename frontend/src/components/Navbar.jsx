@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
-import { signOut } from "firebase/auth";
-import { auth } from "../firebase";
+import { logoutUser } from "../utils/authService";
 import { 
   Scan, 
   BookOpen, 
@@ -40,9 +39,7 @@ export default function Navbar({ user }) {
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
-      // Xoá override quyền tạm thời nếu có
-      localStorage.removeItem("ecosort_current_role");
+      await logoutUser();
       setMobileMenuOpen(false);
       navigate("/login");
     } catch (error) {
