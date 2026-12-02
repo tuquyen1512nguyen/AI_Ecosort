@@ -5,25 +5,24 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 import { getFirestore } from "firebase/firestore";
 
-const rawApiKey = import.meta.env.VITE_FIREBASE_API_KEY || "";
+const firebaseConfig = {
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAgFndURiR51uhOUJ1698avbC5i4o4Mc1s",
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "waste-detection-1868e.firebaseapp.com",
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "waste-detection-1868e",
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "waste-detection-1868e.firebasestorage.app",
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "434696191414",
+  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:434696191414:web:3f35acd1c5a601482d5517",
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID || "G-0JHFDHZCE7",
+};
 
 // Kiểm tra xem dự án đã được cấu hình Firebase API Key thực hay chưa
 export const isFirebaseConfigured = Boolean(
-  rawApiKey &&
-    rawApiKey !== "AIzaSyDummyKeyPlaceholder" &&
-    !rawApiKey.includes("YOUR_") &&
-    rawApiKey.startsWith("AIza") &&
-    rawApiKey.length > 25
+  firebaseConfig.apiKey &&
+    firebaseConfig.apiKey !== "AIzaSyDummyKeyPlaceholder" &&
+    !firebaseConfig.apiKey.includes("YOUR_") &&
+    firebaseConfig.apiKey.startsWith("AIza") &&
+    firebaseConfig.apiKey.length > 25
 );
-
-const firebaseConfig = {
-  apiKey: rawApiKey || "AIzaSyDummyKeyPlaceholder",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "ecosort-ai.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "ecosort-ai",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "ecosort-ai.appspot.com",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "1234567890",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "1:1234567890:web:abcdef123456",
-};
 
 // Khởi tạo Firebase App
 const app = initializeApp(firebaseConfig);
