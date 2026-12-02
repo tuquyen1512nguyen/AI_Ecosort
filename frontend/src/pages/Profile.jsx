@@ -3,11 +3,11 @@ import { Link, useNavigate } from "react-router-dom";
 import { 
   updateProfile, 
   updatePassword, 
-  sendEmailVerification, 
-  signOut 
+  sendEmailVerification
 } from "firebase/auth";
 import { doc, getDoc, setDoc, collection, query, where, getDocs } from "firebase/firestore";
 import { auth, db } from "../firebase";
+import { logoutUser } from "../utils/authService";
 import {
   User,
   Mail,
@@ -404,7 +404,7 @@ export default function Profile({ user }) {
   // Đăng xuất
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      await logoutUser();
       navigate("/login");
     } catch (err) {
       console.error(err);
@@ -440,10 +440,10 @@ export default function Profile({ user }) {
       progress: stats.hazardousCount >= 1 ? "100%" : "0%",
     },
     {
-      id: "quiz_pro",
-      title: "Thông Thái Môi Trường",
+      id: "eco_expert",
+      title: "Chuyên Gia Phân Loại",
       icon: "🧠",
-      desc: "Hoàn thành bài trắc nghiệm sống xanh với điểm số xuất sắc",
+      desc: "Nắm vững quy chuẩn và phân loại rác chính xác đạt từ 60 điểm Eco-points trở lên",
       unlocked: stats.ecoPoints >= 60,
       progress: `${Math.min(100, Math.round((stats.ecoPoints / 60) * 100))}%`,
     },

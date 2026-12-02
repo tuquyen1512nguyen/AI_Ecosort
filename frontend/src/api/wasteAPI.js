@@ -1,58 +1,44 @@
-/**
- * EcoSort AI - Frontend API Service
- * Handles communication with the FastAPI backend for waste prediction and health checks.
- */
+// ============================================================================
+// API Service Skeleton - EcoSort AI
+// ============================================================================
 
-// Cấu hình URL endpoint từ biến môi trường Vite hoặc sử dụng fallback mặc định
-const API_URL =
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_API_URL) ||
-  "http://127.0.0.1:8000/api";
+const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
 
 /**
- * Gửi file ảnh lên Backend FastAPI để nhận diện và phân loại rác thải.
- *
- * @param {File|Blob} file - Đối tượng hình ảnh từ Input File hoặc Webcam Capture.
- * @returns {Promise<{
- *   class: string,
- *   type: "RECYCLABLE" | "NON_RECYCLABLE" | "HAZARDOUS" | "UNKNOWN",
- *   confidence: number,
- *   color: string,
- *   guide: string
- * }>} Kết quả dự đoán từ mô hình YOLOv8.
- * @throws {Error} Ném lỗi khi thiếu file hoặc API phản hồi lỗi (status != 200).
+ * Gửi file ảnh lên Backend FastAPI để nhận diện phân loại rác
+ * @param {File} imageFile - File hình ảnh (JPEG, PNG, WebP)
+ * @returns {Promise<Object>} JSON kết quả { class, type, confidence, color, guide }
  */
-export async function predictWasteImage(file) {
-  if (!file) {
-    throw new Error("Không có tệp hình ảnh nào được chọn.");
+export async function predictWasteImage(imageFile) {
+  try {
+    const formData = new FormData();
+    formData.append("file", imageFile);
+
+    const response = await fetch(`${API_BASE_URL}/predict`, {
+      method: "POST",
+      body: formData,
+    });
+
+    if (!response.ok) {
+      throw new Error(`Lỗi kết nối API (${response.status}): ${response.statusText}`);
+    }
+
+    const data = await response.json();
+    return data;
+  } catch (error) {
+    console.error("Lỗi trong predictWasteImage:", error);
+    throw error;
   }
-
-  const formData = new FormData();
-  formData.append("file", file);
-
-  const response = await fetch(`${API_URL}/predict`, {
-    method: "POST",
-    body: formData,
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text().catch(() => "");
-    throw new Error(
-      errorText || `Không thể nhận diện ảnh (Mã lỗi HTTP ${response.status})`
-    );
-  }
-
-  return await response.json();
 }
 
 /**
- * Kiểm tra trạng thái hoạt động của máy chủ Backend API.
- *
- * @returns {Promise<boolean>} True nếu server phản hồi khỏe mạnh.
+ * Kiểm tra trạng thái máy chủ Backend
+ * @returns {Promise<boolean>}
  */
-export async function checkApiHealth() {
+export async function checkServerHealth() {
   try {
-    const response = await fetch(`${API_URL}/health`, { method: "GET" });
-    return response.ok;
+    const res = await fetch(`${API_BASE_URL}/health`);
+    return res.ok;
   } catch {
     return false;
   }
