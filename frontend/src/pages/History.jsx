@@ -6,10 +6,10 @@
  */
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { clearHistory, deleteScan, getHistory } from "../services/historyService";
 import {
   History as HistoryIcon,
   Search,
-  Filter,
   Trash2,
   Recycle,
   Biohazard,
@@ -28,30 +28,54 @@ export default function History({ user }) {
   const [searchTerm, setSearchTerm] = useState("");
   const [viewMode, setViewMode] = useState("grid"); // 'grid' or 'table'
   const [confirmClear, setConfirmClear] = useState(false);
+  const [loading, setLoading] = useState(Boolean(user?.uid));
+  const [mutating, setMutating] = useState(false);
+  const [loadError, setLoadError] = useState("");
+  const [deleteError, setDeleteError] = useState("");
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  const uid = user?.uid;
 
   useEffect(() => {
-    if (!user?.uid) return;
+    if (!uid) return;
+    let active = true;
+    setLoading(true);
+    setLoadError("");
+    getHistory(uid)
+      .then((records) => {
+        if (active) setHistory(records);
+      })
+      .catch((error) => {
+        if (active) setLoadError(`Không thể tải lịch sử quét. ${error.message}`);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [uid, loadAttempt]);
 
-    const historyKey = `history_${user.uid}`;
-    const savedHistory = JSON.parse(localStorage.getItem(historyKey)) || [];
-    setHistory(savedHistory);
-  }, [user]);
-
-  const clearHistory = () => {
-    if (!user?.uid) return;
-
-    const historyKey = `history_${user.uid}`;
-    localStorage.removeItem(historyKey);
-    setHistory([]);
-    setConfirmClear(false);
-  };
-
-  const deleteSingleItem = (indexToDelete) => {
-    if (!user?.uid) return;
-    const historyKey = `history_${user.uid}`;
-    const updated = history.filter((_, idx) => idx !== indexToDelete);
-    localStorage.setItem(historyKey, JSON.stringify(updated));
-    setHistory(updated);
+  const removeHistory = async (id) => {
+    if (mutating) return;
+    setMutating(true);
+    setDeleteError("");
+    try {
+      if (id === undefined) {
+        await clearHistory(uid);
+        setConfirmClear(false);
+      } else {
+        await deleteScan(uid, id);
+        setHistory((records) => records.filter((item) => item.id !== id));
+      }
+    } catch (error) {
+      setDeleteError(`Không thể hoàn tất thao tác xóa lịch sử. ${error.message}`);
+    } finally {
+      if (id === undefined) {
+        setLoading(true);
+        setLoadAttempt((attempt) => attempt + 1);
+      }
+      setMutating(false);
+    }
   };
 
   // Metrics Calculation
@@ -107,7 +131,7 @@ export default function History({ user }) {
             ) : (
               <div className="confirm-delete-box">
                 <span>Bạn chắc chắn muốn xóa?</span>
-                <button className="btn-danger-confirm" onClick={clearHistory}>
+                <button className="btn-danger-confirm" onClick={() => removeHistory()} disabled={loading || mutating}>
                   Xóa Ngay
                 </button>
                 <button className="btn-cancel" onClick={() => setConfirmClear(false)}>
@@ -118,6 +142,8 @@ export default function History({ user }) {
           </div>
         )}
       </div>
+
+      {deleteError && <div className="scan-alert-error" role="alert">{deleteError}</div>}
 
       {/* SUMMARY KPI CARDS */}
       <section className="history-kpi-row">
@@ -212,7 +238,21 @@ export default function History({ user }) {
       )}
 
       {/* CONTENT: EMPTY STATE OR HISTORY ITEMS */}
-      {history.length === 0 ? (
+      {!uid ? (
+        <div className="history-empty-state">
+          <p>Đăng nhập để xem lịch sử quét của bạn.</p>
+          <Link to="/login" className="primary-btn">Đăng nhập</Link>
+        </div>
+      ) : loading ? (
+        <div className="history-empty-state" role="status">Đang tải lịch sử quét…</div>
+      ) : loadError ? (
+        <div className="history-empty-state">
+          <p className="scan-alert-error" role="alert">{loadError}</p>
+          <button className="secondary-btn" onClick={() => setLoadAttempt((attempt) => attempt + 1)}>
+            Thử lại
+          </button>
+        </div>
+      ) : history.length === 0 ? (
         <div className="history-empty-state">
           <div className="empty-icon-circle">
             <Leaf size={48} color="#10b981" />
@@ -243,18 +283,22 @@ export default function History({ user }) {
       ) : viewMode === "grid" ? (
         /* GRID CARD VIEW */
         <div className="history-cards-grid">
-          {filteredHistory.map((item, index) => {
+          {filteredHistory.map((item) => {
             const badge = getBadgeInfo(item.type);
             return (
-              <div key={index} className="history-item-card">
-                {item.imagePreview && (
-                  <div className="history-card-thumb">
+              <div key={item.id} className="history-item-card">
+                <div className="history-card-thumb">
+                  {item.imagePreview ? (
                     <img src={item.imagePreview} alt={item.class} />
-                    <span className="history-thumb-time">
-                      <Calendar size={12} /> {item.time || "Vừa xong"}
-                    </span>
-                  </div>
-                )}
+                  ) : (
+                    <div className="history-thumb-placeholder" role="img" aria-label="Không có ảnh">
+                      <Camera size={28} />
+                    </div>
+                  )}
+                  <span className="history-thumb-time">
+                    <Calendar size={12} /> {item.time || "Vừa xong"}
+                  </span>
+                </div>
 
                 <div className="history-card-body">
                   <div className="history-card-top">
@@ -275,7 +319,8 @@ export default function History({ user }) {
                     <span className="eco-point-tag">+10 Eco-points</span>
                     <button
                       className="history-delete-single-btn"
-                      onClick={() => deleteSingleItem(index)}
+                      onClick={() => removeHistory(item.id)}
+                      disabled={mutating}
                       title="Xóa mục này"
                     >
                       <Trash2 size={15} />
@@ -302,10 +347,10 @@ export default function History({ user }) {
               </tr>
             </thead>
             <tbody>
-              {filteredHistory.map((item, index) => {
+              {filteredHistory.map((item) => {
                 const badge = getBadgeInfo(item.type);
                 return (
-                  <tr key={index}>
+                  <tr key={item.id}>
                     <td>
                       {item.imagePreview ? (
                         <img
@@ -314,7 +359,7 @@ export default function History({ user }) {
                           className="table-mini-thumb"
                         />
                       ) : (
-                        <div className="table-thumb-placeholder">📷</div>
+                        <div className="table-thumb-placeholder" role="img" aria-label="Không có ảnh"><Camera size={18} /></div>
                       )}
                     </td>
                     <td className="time-cell">{item.time || "Mới đây"}</td>
@@ -335,7 +380,8 @@ export default function History({ user }) {
                     <td>
                       <button
                         className="table-del-btn"
-                        onClick={() => deleteSingleItem(index)}
+                        onClick={() => removeHistory(item.id)}
+                        disabled={mutating}
                         title="Xóa"
                       >
                         <Trash2 size={16} />

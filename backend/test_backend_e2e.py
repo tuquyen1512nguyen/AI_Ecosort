@@ -113,16 +113,15 @@ def test_05_predict_invalid_file_extension():
     assert response.status_code == 400
     print("\n[TEST 5 PASSED] Backend chặn đúng tệp không hợp lệ với mã lỗi 400.")
 
-def test_06_auth_and_history_endpoints():
-    """Kiểm tra các endpoint hỗ trợ tài khoản và lịch sử"""
+def test_06_auth_endpoint_and_removed_history_route():
+    """Kiểm tra tài khoản và xác nhận route lịch sử cũ đã được gỡ."""
     res_me = client.get("/api/me")
     assert res_me.status_code == 200
     assert res_me.json()["status"] == "success"
 
     res_hist = client.get("/api/history?user_id=demo-user-123")
-    assert res_hist.status_code == 200
-    assert res_hist.json()["status"] == "success"
-    print("\n[TEST 6 PASSED] Các endpoint phụ trợ /api/me và /api/history hoạt động ổn định.")
+    assert res_hist.status_code == 404
+    print("\n[TEST 6 PASSED] /api/me hoạt động và route lịch sử cũ đã được gỡ.")
 
 if __name__ == "__main__":
     print("=" * 70)
@@ -133,7 +132,7 @@ if __name__ == "__main__":
     test_03_classify_waste_type_mapping()
     test_04_predict_valid_image()
     test_05_predict_invalid_file_extension()
-    test_06_auth_and_history_endpoints()
+    test_06_auth_endpoint_and_removed_history_route()
     print("\n" + "=" * 70)
     print("🎉 TẤT CẢ 6 BÀI KIỂM THỬ ĐÃ VƯỢT QUA 100%! HỆ THỐNG HOẠT ĐỘNG HOÀN HẢO!")
     print("=" * 70)

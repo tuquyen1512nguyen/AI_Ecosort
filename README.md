@@ -117,6 +117,14 @@ npm run dev
 ```
 Frontend sẽ hoạt động tại: `http://localhost:5173`.
 
+Luôn mở frontend dev bằng `http://localhost:5173`. Trình duyệt lưu phiên đăng nhập và lịch sử cục bộ riêng cho từng origin, kể cả khi hai địa chỉ trỏ đến cùng máy. Nếu dữ liệu cũ nằm ở `127.0.0.1:5173`, hãy mở lại địa chỉ đó một lần, đăng nhập đúng tài khoản Firebase và mở Lịch sử để đồng bộ trước khi chuyển sang `localhost`.
+
+#### Lịch sử quét và quyền Firestore
+
+Tài khoản Firebase lưu lịch sử tại `users/{uid}/history/{id}`. Tài khoản cục bộ vẫn dùng `localStorage`. Lịch sử cục bộ cũ của tài khoản Firebase được chuyển từ khóa `history_<uid>` khi mở Lịch sử hoặc lưu lượt quét đầu tiên. Bản ghi ảnh cũ dùng URL `blob:` sẽ hiện ảnh giữ chỗ.
+
+Trước khi dùng với dự án Firebase thật, thêm khối quy tắc lịch sử trong `firestore.rules` vào bộ quy tắc đang triển khai và giữ các quy tắc cho những collection khác. Firestore cho phép truy cập nếu bất kỳ quy tắc trùng đường dẫn nào cấp quyền, vì vậy hãy kiểm tra cả các quy tắc wildcard đang áp dụng cho đường dẫn này. Kiểm tra bằng hai tài khoản trước khi phát hành.
+
 ---
 
 ## 👥 Tác Giả & Giấy Phép Bản Quyền (License)

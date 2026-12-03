@@ -10,7 +10,6 @@ if BASE_DIR not in sys.path:
     sys.path.insert(0, BASE_DIR)
 
 from api.predict import router as predict_router
-from api.history import router as history_router
 from api.auth import router as auth_router
 from api.location import router as location_router
 from services.ai_service import get_model
@@ -59,7 +58,6 @@ app.add_middleware(
 
 # Đăng ký các router
 app.include_router(predict_router, prefix="/api", tags=["Prediction"])
-app.include_router(history_router, prefix="/api", tags=["History"])
 app.include_router(auth_router, prefix="/api", tags=["Auth"])
 app.include_router(location_router, prefix="/api", tags=["User Location"])
 
