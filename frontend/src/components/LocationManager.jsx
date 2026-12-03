@@ -196,10 +196,11 @@ export default function LocationManager({
         padding: isCompact ? "1.15rem 1.35rem" : "1.5rem",
         borderRadius: "14px",
         border: hasLocation
-          ? "1px solid rgba(16, 185, 129, 0.35)"
-          : "1px solid var(--border-color)",
-        background: "rgba(15, 23, 42, 0.72)",
-        marginBottom: isCompact ? "1.5rem" : "1.5rem",
+          ? "1px solid #a7f3d0"
+          : "1px solid #e2e8f0",
+        background: "#ffffff",
+        boxShadow: "0 4px 16px rgba(15, 23, 42, 0.04)",
+        marginBottom: "1.5rem",
       }}
     >
       {/* Header + Nút hành động chính */}
@@ -222,12 +223,12 @@ export default function LocationManager({
               flexWrap: "wrap",
             }}
           >
-            <MapPin size={17} style={{ color: "var(--primary)" }} />
+            <MapPin size={17} style={{ color: "#10b981" }} />
             <h3
               style={{
                 fontSize: isCompact ? "0.98rem" : "1.08rem",
                 fontWeight: 700,
-                color: "#ffffff",
+                color: "#0f172a",
                 margin: 0,
               }}
             >
@@ -240,15 +241,9 @@ export default function LocationManager({
                   fontWeight: 700,
                   padding: "0.15rem 0.55rem",
                   borderRadius: "9999px",
-                  background:
-                    locationData.source === "gps"
-                      ? "rgba(16, 185, 129, 0.18)"
-                      : "rgba(59, 130, 246, 0.18)",
-                  color: locationData.source === "gps" ? "#34d399" : "#60a5fa",
-                  border:
-                    locationData.source === "gps"
-                      ? "1px solid rgba(16, 185, 129, 0.35)"
-                      : "1px solid rgba(59, 130, 246, 0.35)",
+                  background: locationData.source === "gps" ? "#ecfdf5" : "#eff6ff",
+                  color: locationData.source === "gps" ? "#047857" : "#1d4ed8",
+                  border: locationData.source === "gps" ? "1px solid #a7f3d0" : "1px solid #bfdbfe",
                 }}
               >
                 {locationData.source === "gps" ? "GPS Trình Duyệt" : "Nhập Thủ Công"}
@@ -257,9 +252,9 @@ export default function LocationManager({
           </div>
 
           {hasLocation ? (
-            <div style={{ fontSize: "0.84rem", color: "#e2e8f0", lineHeight: 1.5 }}>
+            <div style={{ fontSize: "0.86rem", color: "#334155", lineHeight: 1.5 }}>
               {locationData.address && (
-                <div style={{ fontWeight: 600, marginBottom: "0.2rem" }}>
+                <div style={{ fontWeight: 600, color: "#0f172a", marginBottom: "0.2rem" }}>
                   {locationData.address}
                 </div>
               )}
@@ -268,13 +263,13 @@ export default function LocationManager({
                   display: "flex",
                   flexWrap: "wrap",
                   gap: "0.85rem",
-                  fontSize: "0.76rem",
-                  color: "var(--text-muted)",
+                  fontSize: "0.78rem",
+                  color: "#64748b",
                 }}
               >
                 {hasCoords && (
                   <span style={{ display: "inline-flex", alignItems: "center", gap: "0.25rem" }}>
-                    <Navigation size={12} style={{ color: "var(--primary-light)" }} />
+                    <Navigation size={12} style={{ color: "#10b981" }} />
                     Lat: {Number(locationData.latitude).toFixed(5)}, Lng:{" "}
                     {Number(locationData.longitude).toFixed(5)}
                   </span>
@@ -290,8 +285,8 @@ export default function LocationManager({
           ) : (
             <p
               style={{
-                fontSize: "0.82rem",
-                color: "var(--text-muted)",
+                fontSize: "0.84rem",
+                color: "#64748b",
                 margin: 0,
                 lineHeight: 1.5,
               }}
@@ -308,11 +303,11 @@ export default function LocationManager({
             type="button"
             onClick={handleUpdateViaGps}
             disabled={status === "loading"}
-            className="btn-primary"
+            className="primary-btn"
             style={{
               padding: "0.55rem 0.95rem",
               borderRadius: "9px",
-              fontSize: "0.82rem",
+              fontSize: "0.83rem",
               fontWeight: 600,
               display: "inline-flex",
               alignItems: "center",
@@ -345,15 +340,11 @@ export default function LocationManager({
             style={{
               padding: "0.55rem 0.85rem",
               borderRadius: "9px",
-              fontSize: "0.8rem",
+              fontSize: "0.82rem",
               fontWeight: 600,
-              background: showManualForm
-                ? "rgba(59, 130, 246, 0.2)"
-                : "rgba(30, 41, 59, 0.75)",
-              color: showManualForm ? "#60a5fa" : "#e2e8f0",
-              border: showManualForm
-                ? "1px solid rgba(59, 130, 246, 0.45)"
-                : "1px solid var(--border-color)",
+              background: showManualForm ? "#eff6ff" : "#f8fafc",
+              color: showManualForm ? "#1d4ed8" : "#334155",
+              border: showManualForm ? "1px solid #93c5fd" : "1px solid #cbd5e1",
               cursor: "pointer",
               display: "inline-flex",
               alignItems: "center",
@@ -374,9 +365,9 @@ export default function LocationManager({
                 padding: "0.55rem 0.7rem",
                 borderRadius: "9px",
                 fontSize: "0.8rem",
-                background: "rgba(239, 68, 68, 0.12)",
-                color: "#f87171",
-                border: "1px solid rgba(239, 68, 68, 0.3)",
+                background: "#fef2f2",
+                color: "#dc2626",
+                border: "1px solid #fecaca",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
@@ -389,13 +380,13 @@ export default function LocationManager({
         </div>
       </div>
 
-      {/* Form nhập địa chỉ thủ công (Fallback khi không cấp quyền GPS hoặc thiết bị không hỗ trợ) */}
+      {/* Form nhập địa chỉ thủ công */}
       {showManualForm && (
         <div
           style={{
             marginTop: "0.95rem",
             paddingTop: "0.95rem",
-            borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+            borderTop: "1px solid #e2e8f0",
             display: "flex",
             gap: "0.6rem",
             flexWrap: "wrap",
@@ -417,10 +408,10 @@ export default function LocationManager({
               flex: "1 1 260px",
               padding: "0.6rem 0.9rem",
               borderRadius: "8px",
-              background: "rgba(9, 13, 22, 0.75)",
-              border: "1px solid var(--border-color)",
-              color: "#ffffff",
-              fontSize: "0.85rem",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
+              color: "#0f172a",
+              fontSize: "0.86rem",
               outline: "none",
             }}
           />
@@ -428,7 +419,7 @@ export default function LocationManager({
             type="button"
             onClick={handleManualSubmit}
             disabled={status === "loading"}
-            className="btn-primary"
+            className="primary-btn"
             style={{
               padding: "0.6rem 1.05rem",
               borderRadius: "8px",
@@ -442,35 +433,28 @@ export default function LocationManager({
         </div>
       )}
 
-      {/* Thanh trạng thái (Đang lấy / Thành công / Thất bại) */}
+      {/* Thanh trạng thái */}
       {statusMessage && (
         <div
           style={{
             marginTop: "0.85rem",
-            padding: "0.6rem 0.85rem",
+            padding: "0.65rem 0.9rem",
             borderRadius: "8px",
-            fontSize: "0.8rem",
+            fontSize: "0.82rem",
+            fontWeight: 600,
             display: "flex",
             alignItems: "center",
             gap: "0.5rem",
             background:
-              status === "success"
-                ? "rgba(16, 185, 129, 0.14)"
-                : status === "error"
-                ? "rgba(239, 68, 68, 0.14)"
-                : "rgba(59, 130, 246, 0.14)",
+              status === "success" ? "#ecfdf5" : status === "error" ? "#fef2f2" : "#eff6ff",
             color:
-              status === "success"
-                ? "#34d399"
-                : status === "error"
-                ? "#f87171"
-                : "#93c5fd",
+              status === "success" ? "#047857" : status === "error" ? "#dc2626" : "#1d4ed8",
             border:
               status === "success"
-                ? "1px solid rgba(16, 185, 129, 0.3)"
+                ? "1px solid #a7f3d0"
                 : status === "error"
-                ? "1px solid rgba(239, 68, 68, 0.3)"
-                : "1px solid rgba(59, 130, 246, 0.3)",
+                ? "1px solid #fecaca"
+                : "1px solid #bfdbfe",
           }}
         >
           {status === "success" ? (
@@ -484,7 +468,7 @@ export default function LocationManager({
         </div>
       )}
 
-      {/* Cam kết quyền riêng tư & Gợi ý đăng nhập nếu là khách */}
+      {/* Cam kết quyền riêng tư */}
       <div
         style={{
           marginTop: "0.75rem",
@@ -493,16 +477,16 @@ export default function LocationManager({
           alignItems: "center",
           flexWrap: "wrap",
           gap: "0.5rem",
-          fontSize: "0.73rem",
-          color: "var(--text-muted)",
+          fontSize: "0.75rem",
+          color: "#64748b",
         }}
       >
         <span style={{ display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
-          <ShieldCheck size={13} style={{ color: "var(--primary)" }} />
+          <ShieldCheck size={13} style={{ color: "#10b981" }} />
           Vị trí chỉ được thu thập khi bạn chủ động đồng ý và chỉ hiển thị riêng cho tài khoản của bạn.
         </span>
         {!user && (
-          <Link to="/login" style={{ color: "var(--primary-light)", fontWeight: 600 }}>
+          <Link to="/login" style={{ color: "#059669", fontWeight: 600 }}>
             Đăng nhập để lưu vị trí vĩnh viễn →
           </Link>
         )}

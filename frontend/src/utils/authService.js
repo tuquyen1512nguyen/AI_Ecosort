@@ -14,7 +14,7 @@ import {
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
-import { doc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "../firebase";
 import { DEFAULT_ADMIN_EMAILS } from "./authRoles";
 
@@ -196,6 +196,53 @@ function loginLocalUser({ email, password }) {
   return sessionUser;
 }
 
+async function enrichFirebaseUser(fbUser) {
+  if (!fbUser) return null;
+  const email = (fbUser.email || "").toLowerCase();
+  const defaultRole =
+    email.endsWith("@ecosort.ai") || DEFAULT_ADMIN_EMAILS.includes(email)
+      ? "admin"
+      : "user";
+
+  let profileData = {};
+  try {
+    const snap = await getDoc(doc(db, "users", fbUser.uid));
+    if (snap.exists()) {
+      profileData = snap.data() || {};
+    }
+  } catch (err) {
+    console.warn("Không thể đọc hồ sơ users từ Firestore:", err);
+  }
+
+  const merged = {
+    uid: fbUser.uid,
+    email: fbUser.email,
+    displayName: fbUser.displayName || profileData.displayName || profileData.name || email.split("@")[0],
+    name: profileData.name || fbUser.displayName || email.split("@")[0],
+    photoURL: fbUser.photoURL || profileData.photoURL || null,
+    emailVerified: fbUser.emailVerified,
+    role: profileData.role || defaultRole,
+    getIdToken: (...args) => fbUser.getIdToken(...args),
+  };
+
+  try {
+    localStorage.setItem(
+      "currentUser",
+      JSON.stringify({
+        uid: merged.uid,
+        email: merged.email,
+        displayName: merged.displayName,
+        name: merged.name,
+        role: merged.role,
+      })
+    );
+  } catch {
+    // ignore storage errors
+  }
+
+  return merged;
+}
+
 /**
  * Đăng ký thành viên mới (Firebase Auth nếu hợp lệ, tự động fallback Local Auth nếu chưa có API Key)
  */
@@ -219,17 +266,19 @@ export async function registerUser({ email, password, displayName }) {
       try {
         await setDoc(doc(db, "users", user.uid), {
           uid: user.uid,
+          name: displayName || normalizedEmail.split("@")[0],
           displayName: displayName || normalizedEmail.split("@")[0],
           email: user.email,
           ecoPoints: assignedRole === "admin" ? 500 : 0,
           role: assignedRole,
+          status: "Hoạt động",
           createdAt: serverTimestamp(),
         });
       } catch (dbErr) {
         console.warn("Không thể ghi hồ sơ Firestore khi đăng ký:", dbErr);
       }
 
-      return user;
+      return await enrichFirebaseUser(user);
     } catch (err) {
       if (!isInvalidApiKeyError(err)) {
         throw err;
@@ -250,7 +299,7 @@ export async function loginUser({ email, password }) {
   if (isFirebaseConfigured) {
     try {
       const userCredential = await signInWithEmailAndPassword(auth, normalizedEmail, password);
-      return userCredential.user;
+      return await enrichFirebaseUser(userCredential.user);
     } catch (err) {
       if (!isInvalidApiKeyError(err)) {
         throw err;
@@ -274,16 +323,19 @@ export async function logoutUser() {
     console.warn("Bỏ qua lỗi đăng xuất Firebase:", err);
   }
   localStorage.removeItem("ecosort_current_role");
+  localStorage.removeItem("currentUser");
   setLocalSessionUser(null);
 }
 
 /**
- * Lắng nghe trạng thái đăng nhập đồng bộ từ Firebase Auth & Local Auth
+ * Lắng nghe trạng thái đăng nhập đồng bộ từ Firebase Auth (kèm Firestore role) & Local Auth
  */
 export function subscribeAuthState(callback) {
   let firebaseUser = null;
+  let isMounted = true;
 
   const notify = () => {
+    if (!isMounted) return;
     const localUser = getLocalSessionUser();
     callback(firebaseUser || localUser || null);
   };
@@ -292,8 +344,12 @@ export function subscribeAuthState(callback) {
   try {
     unsubscribeFirebase = onAuthStateChanged(
       auth,
-      (user) => {
-        firebaseUser = user;
+      async (user) => {
+        if (user) {
+          firebaseUser = await enrichFirebaseUser(user);
+        } else {
+          firebaseUser = null;
+        }
         notify();
       },
       () => {
@@ -308,12 +364,12 @@ export function subscribeAuthState(callback) {
   window.addEventListener(AUTH_EVENT, handleLocalChange);
   window.addEventListener("storage", handleLocalChange);
 
-  // Phát trạng thái ngay lập tức nếu Firebase không được cấu hình
   if (!isFirebaseConfigured) {
     notify();
   }
 
   return () => {
+    isMounted = false;
     unsubscribeFirebase();
     window.removeEventListener(AUTH_EVENT, handleLocalChange);
     window.removeEventListener("storage", handleLocalChange);
