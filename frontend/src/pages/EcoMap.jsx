@@ -396,31 +396,18 @@ export default function EcoMap({ user }) {
     : `https://maps.google.com/maps?q=${DANANG_CENTER.lat},${DANANG_CENTER.lng}&hl=vi&z=13&output=embed`;
 
   return (
-    <div className="page-wrapper container animate-fade-in" style={{ paddingBottom: "5rem" }}>
+    <div style={{ maxWidth: "1240px", margin: "0 auto", padding: "2rem 1.5rem 5rem 1.5rem" }}>
       {/* Top Banner Header */}
       <div
-        className="glass-card"
         style={{
+          background: "#ffffff",
           padding: "2rem 2.25rem",
-          marginBottom: "1.75rem",
-          borderRadius: "var(--radius-xl)",
-          position: "relative",
-          overflow: "hidden",
-          border: "1px solid rgba(16, 185, 129, 0.25)",
+          marginBottom: "1.5rem",
+          borderRadius: "20px",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
         }}
       >
-        <div
-          style={{
-            position: "absolute",
-            top: "-40px",
-            right: "-40px",
-            width: "240px",
-            height: "240px",
-            background: "radial-gradient(circle, rgba(16, 185, 129, 0.15) 0%, transparent 70%)",
-            pointerEvents: "none",
-          }}
-        />
-
         <div
           style={{
             display: "flex",
@@ -431,7 +418,7 @@ export default function EcoMap({ user }) {
           }}
         >
           <div>
-            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.5rem", flexWrap: "wrap" }}>
+            <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.6rem", flexWrap: "wrap" }}>
               <span
                 style={{
                   display: "inline-flex",
@@ -439,11 +426,11 @@ export default function EcoMap({ user }) {
                   gap: "0.35rem",
                   padding: "0.25rem 0.75rem",
                   borderRadius: "9999px",
-                  fontSize: "0.75rem",
+                  fontSize: "0.76rem",
                   fontWeight: 700,
-                  background: "rgba(16, 185, 129, 0.15)",
-                  color: "var(--primary-light)",
-                  border: "1px solid rgba(16, 185, 129, 0.3)",
+                  background: "#ecfdf5",
+                  color: "#047857",
+                  border: "1px solid #a7f3d0",
                 }}
               >
                 <MapPin size={13} /> Bản Đồ Thực Tế TP. Đà Nẵng
@@ -455,10 +442,11 @@ export default function EcoMap({ user }) {
                   gap: "0.35rem",
                   padding: "0.25rem 0.75rem",
                   borderRadius: "9999px",
-                  fontSize: "0.75rem",
+                  fontSize: "0.76rem",
                   fontWeight: 700,
-                  background: "rgba(59, 130, 246, 0.15)",
-                  color: "#60a5fa",
+                  background: "#eff6ff",
+                  color: "#1d4ed8",
+                  border: "1px solid #bfdbfe",
                 }}
               >
                 <Compass size={13} /> {DROP_OFF_STATIONS.length} Điểm / 6 Quận Nội Thành
@@ -467,15 +455,15 @@ export default function EcoMap({ user }) {
 
             <h1
               style={{
-                fontSize: "clamp(1.6rem, 3.8vw, 2.2rem)",
+                fontSize: "clamp(1.6rem, 3.5vw, 2.1rem)",
                 fontWeight: 800,
-                color: "#ffffff",
+                color: "#0f172a",
                 marginBottom: "0.4rem",
               }}
             >
               Bản Đồ Trạm Thu Gom & Tái Chế Đà Nẵng
             </h1>
-            <p style={{ color: "var(--text-muted)", fontSize: "0.92rem", maxWidth: "700px", lineHeight: 1.6 }}>
+            <p style={{ color: "#475569", fontSize: "0.94rem", maxWidth: "700px", lineHeight: 1.6 }}>
               Tra cứu vị trí thực tế các điểm nộp pin cũ, rác điện tử nguy hại, trạm trung chuyển URENCO, cửa hàng Refill và điểm đổi rác lấy cây xanh trên địa bàn Thành phố Đà Nẵng.
             </p>
           </div>
@@ -489,48 +477,42 @@ export default function EcoMap({ user }) {
               style={{
                 padding: "0.6rem 0.95rem",
                 borderRadius: "10px",
-                fontSize: "0.83rem",
+                fontSize: "0.84rem",
                 fontWeight: 600,
-                background: usingRealGps ? "rgba(16, 185, 129, 0.2)" : "rgba(30, 41, 59, 0.8)",
-                color: usingRealGps ? "#34d399" : "#e2e8f0",
-                border: usingRealGps
-                  ? "1px solid rgba(16, 185, 129, 0.45)"
-                  : "1px solid var(--border-color)",
+                background: usingRealGps ? "#ecfdf5" : "#f8fafc",
+                color: usingRealGps ? "#047857" : "#334155",
+                border: usingRealGps ? "1px solid #10b981" : "1px solid #cbd5e1",
                 cursor: "pointer",
                 display: "inline-flex",
                 alignItems: "center",
                 gap: "0.4rem",
               }}
-              title="Lấy tọa độ GPS hiện tại để tính khoảng cách chính xác đến các trạm tại Đà Nẵng"
             >
               <LocateFixed size={15} />
-              {gpsLoading
-                ? "Đang định vị..."
-                : usingRealGps
-                ? "Đã bật GPS thực tế"
-                : "Định vị gần tôi"}
+              {gpsLoading ? "Đang định vị..." : usingRealGps ? "Đã bật GPS thực tế" : "Định vị gần tôi"}
             </button>
 
             <div
               style={{
                 display: "inline-flex",
-                background: "rgba(15, 23, 42, 0.8)",
-                padding: "0.35rem",
+                background: "#f1f5f9",
+                padding: "0.3rem",
                 borderRadius: "12px",
-                border: "1px solid var(--border-color)",
+                border: "1px solid #e2e8f0",
               }}
             >
               <button
                 type="button"
                 onClick={() => setViewMode("map")}
                 style={{
-                  padding: "0.5rem 0.95rem",
+                  padding: "0.48rem 0.95rem",
                   borderRadius: "8px",
                   fontSize: "0.84rem",
                   fontWeight: 600,
-                  background: viewMode === "map" ? "rgba(16, 185, 129, 0.25)" : "transparent",
-                  color: viewMode === "map" ? "#34d399" : "var(--text-muted)",
-                  border: viewMode === "map" ? "1px solid rgba(16, 185, 129, 0.4)" : "1px solid transparent",
+                  background: viewMode === "map" ? "#ffffff" : "transparent",
+                  color: viewMode === "map" ? "#059669" : "#64748b",
+                  border: "none",
+                  boxShadow: viewMode === "map" ? "0 1px 4px rgba(15,23,42,0.08)" : "none",
                   cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
@@ -543,13 +525,14 @@ export default function EcoMap({ user }) {
                 type="button"
                 onClick={() => setViewMode("list")}
                 style={{
-                  padding: "0.5rem 0.95rem",
+                  padding: "0.48rem 0.95rem",
                   borderRadius: "8px",
                   fontSize: "0.84rem",
                   fontWeight: 600,
-                  background: viewMode === "list" ? "rgba(59, 130, 246, 0.25)" : "transparent",
-                  color: viewMode === "list" ? "#60a5fa" : "var(--text-muted)",
-                  border: viewMode === "list" ? "1px solid rgba(59, 130, 246, 0.4)" : "1px solid transparent",
+                  background: viewMode === "list" ? "#ffffff" : "transparent",
+                  color: viewMode === "list" ? "#059669" : "#64748b",
+                  border: "none",
+                  boxShadow: viewMode === "list" ? "0 1px 4px rgba(15,23,42,0.08)" : "none",
                   cursor: "pointer",
                   display: "inline-flex",
                   alignItems: "center",
@@ -565,18 +548,20 @@ export default function EcoMap({ user }) {
 
       {/* Toolbar Tìm Kiếm & Bộ Lọc Theo Quận Đà Nẵng */}
       <div
-        className="glass-card"
         style={{
-          padding: "1.25rem",
-          marginBottom: "1.75rem",
+          background: "#ffffff",
+          padding: "1.15rem 1.25rem",
+          borderRadius: "16px",
+          border: "1px solid #e2e8f0",
+          boxShadow: "0 2px 10px rgba(15, 23, 42, 0.03)",
+          marginBottom: "1.5rem",
           display: "flex",
           flexWrap: "wrap",
           alignItems: "center",
           justifyContent: "space-between",
-          gap: "1rem",
+          gap: "0.85rem",
         }}
       >
-        {/* Ô Tìm Kiếm */}
         <div style={{ position: "relative", flex: "1 1 260px" }}>
           <Search
             size={18}
@@ -585,7 +570,7 @@ export default function EcoMap({ user }) {
               left: "14px",
               top: "50%",
               transform: "translateY(-50%)",
-              color: "var(--text-muted)",
+              color: "#94a3b8",
             }}
           />
           <input
@@ -596,26 +581,26 @@ export default function EcoMap({ user }) {
             style={{
               width: "100%",
               padding: "0.65rem 1rem 0.65rem 2.6rem",
-              background: "rgba(15, 23, 42, 0.6)",
-              border: "1px solid var(--border-color)",
+              background: "#f8fafc",
+              border: "1px solid #cbd5e1",
               borderRadius: "10px",
-              color: "#ffffff",
+              color: "#0f172a",
               fontSize: "0.88rem",
             }}
           />
         </div>
 
-        {/* Bộ chọn Quận tại TP. Đà Nẵng */}
         <select
           value={selectedDistrict}
           onChange={(e) => setSelectedDistrict(e.target.value)}
           style={{
             padding: "0.65rem 1rem",
             borderRadius: "10px",
-            background: "rgba(15, 23, 42, 0.85)",
-            border: "1px solid var(--border-color)",
-            color: "#ffffff",
-            fontSize: "0.85rem",
+            background: "#f8fafc",
+            border: "1px solid #cbd5e1",
+            color: "#0f172a",
+            fontSize: "0.86rem",
+            fontWeight: 600,
             cursor: "pointer",
           }}
         >
@@ -626,14 +611,13 @@ export default function EcoMap({ user }) {
           ))}
         </select>
 
-        {/* Các tab phân loại rác */}
         <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
           {[
             { id: "ALL", label: "Tất Cả Trạm" },
-            { id: "HAZARDOUS", label: "Pin & Rác Nguy Hại", color: "#ef4444" },
-            { id: "RECYCLABLE", label: "URENCO & Tái Chế", color: "#10b981" },
-            { id: "EXCHANGE_GIFT", label: "Đổi Rác Lấy Cây", color: "#8b5cf6" },
-            { id: "REFILL_STATION", label: "Trạm Refill Xanh", color: "#06b6d4" },
+            { id: "HAZARDOUS", label: "Pin & Rác Nguy Hại" },
+            { id: "RECYCLABLE", label: "URENCO & Tái Chế" },
+            { id: "EXCHANGE_GIFT", label: "Đổi Rác Lấy Cây" },
+            { id: "REFILL_STATION", label: "Trạm Refill Xanh" },
           ].map((tab) => (
             <button
               key={tab.id}
@@ -643,15 +627,9 @@ export default function EcoMap({ user }) {
                 borderRadius: "8px",
                 fontSize: "0.8rem",
                 fontWeight: 600,
-                background:
-                  selectedType === tab.id
-                    ? "rgba(16, 185, 129, 0.2)"
-                    : "rgba(30, 41, 59, 0.5)",
-                color: selectedType === tab.id ? "var(--primary-light)" : "var(--text-muted)",
-                border:
-                  selectedType === tab.id
-                    ? "1px solid rgba(16, 185, 129, 0.4)"
-                    : "1px solid transparent",
+                background: selectedType === tab.id ? "#ecfdf5" : "#f8fafc",
+                color: selectedType === tab.id ? "#047857" : "#475569",
+                border: selectedType === tab.id ? "1px solid #10b981" : "1px solid #e2e8f0",
                 cursor: "pointer",
                 transition: "all 0.2s",
               }}
@@ -674,13 +652,13 @@ export default function EcoMap({ user }) {
         >
           {/* Cột Trái: Bản Đồ Google Maps Thực Tế TP. Đà Nẵng + Thanh Chọn Trạm Nhanh */}
           <div
-            className="glass-card"
             style={{
               padding: "0",
               overflow: "hidden",
               borderRadius: "16px",
-              background: "#080e1a",
-              border: "1px solid rgba(255, 255, 255, 0.12)",
+              background: "#ffffff",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
               display: "flex",
               flexDirection: "column",
             }}
@@ -688,9 +666,9 @@ export default function EcoMap({ user }) {
             {/* Header bản đồ */}
             <div
               style={{
-                padding: "0.75rem 1.1rem",
-                background: "rgba(15, 23, 42, 0.95)",
-                borderBottom: "1px solid rgba(255, 255, 255, 0.08)",
+                padding: "0.8rem 1.1rem",
+                background: "#f8fafc",
+                borderBottom: "1px solid #e2e8f0",
                 display: "flex",
                 justifyContent: "space-between",
                 alignItems: "center",
@@ -698,20 +676,20 @@ export default function EcoMap({ user }) {
                 gap: "0.5rem",
               }}
             >
-              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.82rem", color: "#f8fafc", fontWeight: 700 }}>
-                <Compass size={15} style={{ color: "var(--primary)" }} />
+              <div style={{ display: "flex", alignItems: "center", gap: "0.45rem", fontSize: "0.84rem", color: "#0f172a", fontWeight: 700 }}>
+                <Compass size={15} style={{ color: "#10b981" }} />
                 <span>
                   Bản Đồ Số TP. Đà Nẵng • {selectedDistrict === "ALL" ? "6 Quận" : `Quận ${selectedDistrict}`}
                 </span>
               </div>
-              <span style={{ fontSize: "0.74rem", color: "#94a3b8", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
+              <span style={{ fontSize: "0.75rem", color: "#64748b", display: "inline-flex", alignItems: "center", gap: "0.3rem" }}>
                 <Crosshair size={13} style={{ color: "#3b82f6" }} />
                 {usingRealGps ? "Khoảng cách từ GPS của bạn" : "Mốc tính: Trung tâm Cầu Rồng"}
               </span>
             </div>
 
             {/* Iframe Google Maps thực tế tại Đà Nẵng */}
-            <div style={{ position: "relative", width: "100%", height: "380px", background: "#0f172a" }}>
+            <div style={{ position: "relative", width: "100%", height: "380px", background: "#f1f5f9" }}>
               <iframe
                 title={activeStation ? activeStation.name : "Bản đồ TP. Đà Nẵng"}
                 src={googleMapsEmbedUrl}
@@ -728,14 +706,14 @@ export default function EcoMap({ user }) {
             <div
               style={{
                 padding: "0.9rem 1rem",
-                background: "rgba(15, 23, 42, 0.92)",
-                borderTop: "1px solid rgba(255, 255, 255, 0.08)",
+                background: "#ffffff",
+                borderTop: "1px solid #e2e8f0",
                 display: "flex",
                 flexDirection: "column",
                 gap: "0.6rem",
               }}
             >
-              <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "var(--text-muted)", textTransform: "uppercase", letterSpacing: "0.04em" }}>
+              <div style={{ fontSize: "0.75rem", fontWeight: 700, color: "#64748b", textTransform: "uppercase", letterSpacing: "0.04em" }}>
                 Chọn nhanh trạm tại Đà Nẵng ({filteredStations.length} điểm gần nhất):
               </div>
 
@@ -761,11 +739,9 @@ export default function EcoMap({ user }) {
                         textAlign: "left",
                         padding: "0.6rem 0.8rem",
                         borderRadius: "10px",
-                        background: isActive ? "rgba(16, 185, 129, 0.16)" : "rgba(30, 41, 59, 0.55)",
-                        border: isActive
-                          ? `1px solid ${station.color}`
-                          : "1px solid rgba(255, 255, 255, 0.06)",
-                        color: "#ffffff",
+                        background: isActive ? "#ecfdf5" : "#f8fafc",
+                        border: isActive ? `1px solid ${station.color}` : "1px solid #e2e8f0",
+                        color: "#0f172a",
                         cursor: "pointer",
                         display: "flex",
                         alignItems: "center",
@@ -780,9 +756,9 @@ export default function EcoMap({ user }) {
                             width: "28px",
                             height: "28px",
                             borderRadius: "8px",
-                            background: `${station.color}25`,
+                            background: `${station.color}18`,
                             color: station.color,
-                            border: `1px solid ${station.color}50`,
+                            border: `1px solid ${station.color}40`,
                             display: "inline-flex",
                             alignItems: "center",
                             justifyContent: "center",
@@ -802,9 +778,9 @@ export default function EcoMap({ user }) {
                         <div style={{ minWidth: 0 }}>
                           <div
                             style={{
-                              fontSize: "0.83rem",
+                              fontSize: "0.84rem",
                               fontWeight: 700,
-                              color: isActive ? "#ffffff" : "#e2e8f0",
+                              color: "#0f172a",
                               whiteSpace: "nowrap",
                               overflow: "hidden",
                               textOverflow: "ellipsis",
@@ -812,16 +788,16 @@ export default function EcoMap({ user }) {
                           >
                             {station.name}
                           </div>
-                          <div style={{ fontSize: "0.72rem", color: "#94a3b8" }}>
+                          <div style={{ fontSize: "0.73rem", color: "#64748b" }}>
                             Quận {station.district} • {station.typeName}
                           </div>
                         </div>
                       </div>
                       <span
                         style={{
-                          fontSize: "0.75rem",
+                          fontSize: "0.76rem",
                           fontWeight: 700,
-                          color: "var(--primary-light)",
+                          color: "#059669",
                           whiteSpace: "nowrap",
                           flexShrink: 0,
                         }}
@@ -832,7 +808,7 @@ export default function EcoMap({ user }) {
                   );
                 })}
                 {filteredStations.length === 0 && (
-                  <div style={{ fontSize: "0.82rem", color: "var(--text-muted)", padding: "0.75rem 0", textAlign: "center" }}>
+                  <div style={{ fontSize: "0.82rem", color: "#64748b", padding: "0.75rem 0", textAlign: "center" }}>
                     Không tìm thấy trạm phù hợp với bộ lọc hiện tại.
                   </div>
                 )}
@@ -844,70 +820,70 @@ export default function EcoMap({ user }) {
           <div style={{ display: "flex", flexDirection: "column", gap: "1rem" }}>
             {activeStation ? (
               <div
-                className="glass-card"
                 style={{
+                  background: "#ffffff",
                   padding: "1.75rem",
                   borderRadius: "16px",
+                  border: "1px solid #e2e8f0",
                   borderLeft: `5px solid ${activeStation.color}`,
+                  boxShadow: "0 4px 20px rgba(15, 23, 42, 0.04)",
                   display: "flex",
                   flexDirection: "column",
                   gap: "1.25rem",
                   height: "100%",
                 }}
               >
-                {/* Header Trạm */}
                 <div>
                   <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: "0.5rem", marginBottom: "0.45rem" }}>
                     <span
                       style={{
                         padding: "0.22rem 0.65rem",
                         borderRadius: "9999px",
-                        fontSize: "0.74rem",
+                        fontSize: "0.75rem",
                         fontWeight: 700,
-                        background: `${activeStation.color}20`,
+                        background: `${activeStation.color}18`,
                         color: activeStation.color,
-                        border: `1px solid ${activeStation.color}40`,
+                        border: `1px solid ${activeStation.color}35`,
                       }}
                     >
                       {activeStation.typeName}
                     </span>
-                    <span style={{ fontSize: "0.82rem", color: "var(--primary-light)", fontWeight: 700, whiteSpace: "nowrap" }}>
+                    <span style={{ fontSize: "0.82rem", color: "#059669", fontWeight: 700, whiteSpace: "nowrap" }}>
                       Cách {usingRealGps ? "bạn" : "Cầu Rồng"}: {activeStation.distance}
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#ffffff", marginBottom: "0.45rem" }}>
+                  <h3 style={{ fontSize: "1.25rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.45rem" }}>
                     {activeStation.name}
                   </h3>
 
-                  <div style={{ fontSize: "0.85rem", color: "var(--text-muted)", display: "flex", alignItems: "flex-start", gap: "0.4rem", lineHeight: 1.5 }}>
-                    <MapPin size={15} style={{ color: "var(--primary)", flexShrink: 0, marginTop: "2px" }} />
+                  <div style={{ fontSize: "0.88rem", color: "#475569", display: "flex", alignItems: "flex-start", gap: "0.4rem", lineHeight: 1.5 }}>
+                    <MapPin size={15} style={{ color: "#10b981", flexShrink: 0, marginTop: "3px" }} />
                     <span>{activeStation.address}</span>
                   </div>
                 </div>
 
-                {/* Giờ mở cửa, Liên hệ & Tọa độ */}
                 <div
                   style={{
-                    padding: "0.85rem 1rem",
-                    borderRadius: "10px",
-                    background: "rgba(15, 23, 42, 0.6)",
-                    border: "1px solid var(--border-color)",
+                    padding: "0.9rem 1rem",
+                    borderRadius: "12px",
+                    background: "#f8fafc",
+                    border: "1px solid #e2e8f0",
                     display: "flex",
                     flexDirection: "column",
                     gap: "0.5rem",
-                    fontSize: "0.82rem",
+                    fontSize: "0.84rem",
                   }}
                 >
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#f8fafc" }}>
-                    <Clock size={15} style={{ color: "#f59e0b", flexShrink: 0 }} />
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#0f172a" }}>
+                    <Clock size={15} style={{ color: "#d97706", flexShrink: 0 }} />
                     <span>Giờ mở cửa: <strong>{activeStation.openingHours}</strong></span>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#f8fafc" }}>
-                    <Phone size={15} style={{ color: "#3b82f6", flexShrink: 0 }} />
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#0f172a" }}>
+                    <Phone size={15} style={{ color: "#2563eb", flexShrink: 0 }} />
                     <span>Hotline liên hệ: <strong>{activeStation.hotline}</strong></span>
                   </div>
-                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#94a3b8", fontSize: "0.78rem" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", color: "#64748b", fontSize: "0.79rem" }}>
                     <Crosshair size={14} style={{ color: "#10b981", flexShrink: 0 }} />
                     <span>
                       Tọa độ GPS: {activeStation.coords.lat.toFixed(4)}° N, {activeStation.coords.lng.toFixed(4)}° E (Quận {activeStation.district})
@@ -915,9 +891,8 @@ export default function EcoMap({ user }) {
                   </div>
                 </div>
 
-                {/* Danh mục rác tiếp nhận */}
                 <div>
-                  <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "var(--text-muted)", marginBottom: "0.5rem" }}>
+                  <div style={{ fontSize: "0.8rem", fontWeight: 700, color: "#64748b", marginBottom: "0.5rem" }}>
                     CÁC LOẠI RÁC TIẾP NHẬN TẠI ĐÂY:
                   </div>
                   <div style={{ display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
@@ -925,13 +900,13 @@ export default function EcoMap({ user }) {
                       <span
                         key={idx}
                         style={{
-                          padding: "0.25rem 0.6rem",
+                          padding: "0.28rem 0.65rem",
                           borderRadius: "6px",
-                          fontSize: "0.76rem",
+                          fontSize: "0.78rem",
                           fontWeight: 600,
-                          background: "rgba(255, 255, 255, 0.06)",
-                          color: "#ffffff",
-                          border: "1px solid rgba(255, 255, 255, 0.1)",
+                          background: "#f1f5f9",
+                          color: "#1e293b",
+                          border: "1px solid #e2e8f0",
                         }}
                       >
                         ✓ {item}
@@ -940,32 +915,30 @@ export default function EcoMap({ user }) {
                   </div>
                 </div>
 
-                {/* Điểm thưởng & Thông tin thực tế */}
                 <div
                   style={{
                     padding: "1rem",
-                    borderRadius: "10px",
-                    background: "linear-gradient(135deg, rgba(16, 185, 129, 0.15) 0%, rgba(6, 182, 212, 0.15) 100%)",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    borderRadius: "12px",
+                    background: "#ecfdf5",
+                    border: "1px solid #a7f3d0",
                   }}
                 >
                   <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.3rem" }}>
-                    <Award size={18} style={{ color: "var(--primary-light)" }} />
-                    <span style={{ fontSize: "0.85rem", fontWeight: 700, color: "#ffffff" }}>
+                    <Award size={18} style={{ color: "#059669" }} />
+                    <span style={{ fontSize: "0.86rem", fontWeight: 700, color: "#065f46" }}>
                       Quyền Lợi & Thông Tin Trạm: {activeStation.reward}
                     </span>
                   </div>
-                  <p style={{ fontSize: "0.8rem", color: "var(--text-muted)", margin: 0, lineHeight: 1.5 }}>
+                  <p style={{ fontSize: "0.82rem", color: "#047857", margin: 0, lineHeight: 1.55 }}>
                     {activeStation.giftDescription}
                   </p>
                 </div>
 
-                {/* Hàng nút hành động: Check-in & Chỉ Đường Google Maps chuẩn tọa độ */}
                 <div style={{ display: "flex", gap: "0.75rem", flexWrap: "wrap", marginTop: "auto" }}>
                   <button
                     type="button"
                     onClick={() => setCheckInModalOpen(true)}
-                    className="btn btn-primary"
+                    className="primary-btn"
                     style={{
                       flex: 1,
                       padding: "0.75rem 1rem",
@@ -975,7 +948,6 @@ export default function EcoMap({ user }) {
                       alignItems: "center",
                       justifyContent: "center",
                       gap: "0.4rem",
-                      boxShadow: "0 4px 15px var(--primary-glow)",
                     }}
                   >
                     <CheckCircle2 size={17} /> Giao Nộp Rác (+15 pts)
@@ -985,14 +957,11 @@ export default function EcoMap({ user }) {
                     href={`https://www.google.com/maps/dir/?api=1&destination=${activeStation.coords.lat},${activeStation.coords.lng}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="btn"
+                    className="secondary-btn"
                     style={{
                       padding: "0.75rem 1rem",
-                      fontSize: "0.85rem",
+                      fontSize: "0.86rem",
                       fontWeight: 600,
-                      background: "rgba(30, 41, 59, 0.8)",
-                      color: "#ffffff",
-                      border: "1px solid var(--border-color)",
                       display: "inline-flex",
                       alignItems: "center",
                       gap: "0.4rem",
@@ -1003,7 +972,7 @@ export default function EcoMap({ user }) {
                 </div>
               </div>
             ) : (
-              <div className="glass-card" style={{ padding: "3rem", textAlign: "center", color: "var(--text-muted)" }}>
+              <div style={{ background: "#ffffff", border: "1px solid #e2e8f0", borderRadius: "16px", padding: "3rem", textAlign: "center", color: "#64748b" }}>
                 Không có điểm thu gom nào khớp với bộ lọc. Hãy thử chọn "Toàn TP. Đà Nẵng (6 Quận)".
               </div>
             )}
@@ -1021,11 +990,13 @@ export default function EcoMap({ user }) {
           {filteredStations.map((station) => (
             <div
               key={station.id}
-              className="glass-card card-interactive"
               style={{
+                background: "#ffffff",
                 padding: "1.5rem",
                 borderRadius: "14px",
+                border: "1px solid #e2e8f0",
                 borderLeft: `4px solid ${station.color}`,
+                boxShadow: "0 4px 16px rgba(15, 23, 42, 0.04)",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "space-between",
@@ -1038,36 +1009,36 @@ export default function EcoMap({ user }) {
                     style={{
                       fontSize: "0.72rem",
                       fontWeight: 700,
-                      padding: "0.15rem 0.55rem",
+                      padding: "0.18rem 0.55rem",
                       borderRadius: "9999px",
-                      background: `${station.color}20`,
+                      background: `${station.color}18`,
                       color: station.color,
-                      border: `1px solid ${station.color}40`,
+                      border: `1px solid ${station.color}35`,
                     }}
                   >
                     {station.typeName}
                   </span>
-                  <span style={{ fontSize: "0.78rem", color: "var(--primary-light)", fontWeight: 700 }}>
+                  <span style={{ fontSize: "0.78rem", color: "#059669", fontWeight: 700 }}>
                     {station.distance} • Q. {station.district}
                   </span>
                 </div>
 
-                <h4 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#ffffff", marginBottom: "0.4rem" }}>
+                <h4 style={{ fontSize: "1.05rem", fontWeight: 700, color: "#0f172a", marginBottom: "0.4rem" }}>
                   {station.name}
                 </h4>
 
-                <div style={{ fontSize: "0.8rem", color: "var(--text-muted)", display: "flex", alignItems: "flex-start", gap: "0.3rem", marginBottom: "0.6rem" }}>
-                  <MapPin size={14} style={{ color: "var(--primary)", flexShrink: 0, marginTop: "2px" }} />
+                <div style={{ fontSize: "0.82rem", color: "#475569", display: "flex", alignItems: "flex-start", gap: "0.35rem", marginBottom: "0.6rem" }}>
+                  <MapPin size={14} style={{ color: "#10b981", flexShrink: 0, marginTop: "2px" }} />
                   <span>{station.address}</span>
                 </div>
 
-                <div style={{ fontSize: "0.76rem", color: "var(--text-dim)", lineHeight: 1.4 }}>
+                <div style={{ fontSize: "0.78rem", color: "#64748b", lineHeight: 1.4 }}>
                   ⏰ {station.openingHours}
                 </div>
               </div>
 
-              <div style={{ paddingTop: "0.75rem", borderTop: "1px solid rgba(255, 255, 255, 0.08)", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-                <span style={{ fontSize: "0.78rem", fontWeight: 700, color: "#10b981" }}>
+              <div style={{ paddingTop: "0.75rem", borderTop: "1px solid #e2e8f0", display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <span style={{ fontSize: "0.8rem", fontWeight: 700, color: "#059669" }}>
                   {station.reward}
                 </span>
 
@@ -1078,13 +1049,13 @@ export default function EcoMap({ user }) {
                     setViewMode("map");
                   }}
                   style={{
-                    padding: "0.35rem 0.75rem",
-                    borderRadius: "6px",
+                    padding: "0.38rem 0.78rem",
+                    borderRadius: "8px",
                     fontSize: "0.78rem",
                     fontWeight: 600,
-                    background: "rgba(16, 185, 129, 0.15)",
-                    color: "var(--primary-light)",
-                    border: "1px solid rgba(16, 185, 129, 0.3)",
+                    background: "#ecfdf5",
+                    color: "#047857",
+                    border: "1px solid #a7f3d0",
                     cursor: "pointer",
                     display: "inline-flex",
                     alignItems: "center",
@@ -1109,26 +1080,25 @@ export default function EcoMap({ user }) {
             position: "fixed",
             inset: 0,
             zIndex: 9999,
-            backgroundColor: "rgba(3, 7, 18, 0.85)",
-            backdropFilter: "blur(10px)",
+            backgroundColor: "rgba(15, 23, 42, 0.55)",
+            backdropFilter: "blur(4px)",
             display: "flex",
             alignItems: "center",
             justifyContent: "center",
             padding: "1rem",
-            animation: "fadeIn 0.2s ease-out",
           }}
           onClick={() => !checkInSuccess && setCheckInModalOpen(false)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="glass-card"
             style={{
               width: "100%",
-              maxWidth: "500px",
+              maxWidth: "480px",
+              background: "#ffffff",
               padding: "2rem",
               borderRadius: "20px",
-              border: "1px solid rgba(16, 185, 129, 0.35)",
-              boxShadow: "0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 35px rgba(16, 185, 129, 0.25)",
+              border: "1px solid #e2e8f0",
+              boxShadow: "0 20px 50px rgba(15, 23, 42, 0.18)",
               textAlign: "center",
             }}
           >
@@ -1136,28 +1106,26 @@ export default function EcoMap({ user }) {
               <div style={{ padding: "1rem 0" }}>
                 <div
                   style={{
-                    width: "68px",
-                    height: "68px",
+                    width: "64px",
+                    height: "64px",
                     borderRadius: "50%",
-                    background: "linear-gradient(135deg, #10b981, #059669)",
+                    background: "#10b981",
                     color: "#ffffff",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    boxShadow: "0 0 30px var(--primary-glow)",
                     marginBottom: "1rem",
-                    animation: "scaleIn 0.3s ease-out",
                   }}
                 >
-                  <CheckCircle2 size={38} />
+                  <CheckCircle2 size={36} />
                 </div>
-                <h3 style={{ fontSize: "1.4rem", fontWeight: 800, color: "#ffffff", marginBottom: "0.5rem" }}>
+                <h3 style={{ fontSize: "1.35rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.5rem" }}>
                   Check-in Giao Nộp Thành Công!
                 </h3>
-                <p style={{ fontSize: "0.92rem", color: "var(--primary-light)", fontWeight: 700, marginBottom: "0.5rem" }}>
-                  +15 Eco-points đã được cộng vào tài khoản của bạn! 🎉
+                <p style={{ fontSize: "0.92rem", color: "#059669", fontWeight: 700, marginBottom: "0.5rem" }}>
+                  +15 Eco-points đã được cộng vào tài khoản của bạn!
                 </p>
-                <p style={{ fontSize: "0.82rem", color: "var(--text-muted)", maxWidth: "380px", margin: "0 auto" }}>
+                <p style={{ fontSize: "0.84rem", color: "#475569", maxWidth: "380px", margin: "0 auto" }}>
                   Cảm ơn bạn đã chung tay xây dựng Thành phố Đà Nẵng xanh - sạch - đẹp.
                 </p>
               </div>
@@ -1165,29 +1133,29 @@ export default function EcoMap({ user }) {
               <div>
                 <div
                   style={{
-                    width: "56px",
-                    height: "56px",
-                    borderRadius: "16px",
-                    background: "rgba(16, 185, 129, 0.15)",
-                    color: "var(--primary)",
+                    width: "54px",
+                    height: "54px",
+                    borderRadius: "14px",
+                    background: "#ecfdf5",
+                    color: "#059669",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
                     marginBottom: "1rem",
                   }}
                 >
-                  <Award size={28} />
+                  <Award size={26} />
                 </div>
 
-                <h3 style={{ fontSize: "1.3rem", fontWeight: 800, color: "#ffffff", marginBottom: "0.4rem" }}>
+                <h3 style={{ fontSize: "1.28rem", fontWeight: 800, color: "#0f172a", marginBottom: "0.4rem" }}>
                   Xác Nhận Giao Nộp Rác
                 </h3>
-                <p style={{ fontSize: "0.85rem", color: "var(--text-muted)", marginBottom: "1.25rem" }}>
+                <p style={{ fontSize: "0.86rem", color: "#475569", marginBottom: "1.25rem" }}>
                   Tại: <strong>{activeStation?.name}</strong>
                 </p>
 
                 <div style={{ textAlign: "left", marginBottom: "1.25rem" }}>
-                  <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#ffffff", marginBottom: "0.5rem" }}>
+                  <label style={{ display: "block", fontSize: "0.8rem", fontWeight: 700, color: "#334155", marginBottom: "0.5rem" }}>
                     CHỌN LOẠI RÁC BẠN ĐÃ MANG ĐẾN:
                   </label>
                   <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.5rem" }}>
@@ -1204,11 +1172,11 @@ export default function EcoMap({ user }) {
                         style={{
                           padding: "0.6rem",
                           borderRadius: "8px",
-                          fontSize: "0.8rem",
+                          fontSize: "0.82rem",
                           fontWeight: 600,
-                          background: selectedWasteType === w.id ? "rgba(16, 185, 129, 0.25)" : "rgba(15, 23, 42, 0.6)",
-                          color: selectedWasteType === w.id ? "#34d399" : "var(--text-main)",
-                          border: selectedWasteType === w.id ? "1px solid rgba(16, 185, 129, 0.45)" : "1px solid var(--border-color)",
+                          background: selectedWasteType === w.id ? "#ecfdf5" : "#f8fafc",
+                          color: selectedWasteType === w.id ? "#047857" : "#334155",
+                          border: selectedWasteType === w.id ? "1px solid #10b981" : "1px solid #cbd5e1",
                           cursor: "pointer",
                         }}
                       >
@@ -1222,13 +1190,13 @@ export default function EcoMap({ user }) {
                   <button
                     type="button"
                     onClick={handleConfirmCheckIn}
-                    className="btn btn-primary"
+                    className="primary-btn"
                     style={{
                       flex: 1,
                       padding: "0.75rem",
                       fontSize: "0.9rem",
                       fontWeight: 700,
-                      boxShadow: "0 4px 15px var(--primary-glow)",
+                      justifyContent: "center",
                     }}
                   >
                     Xác Nhận (+15 pts)
@@ -1236,14 +1204,10 @@ export default function EcoMap({ user }) {
                   <button
                     type="button"
                     onClick={() => setCheckInModalOpen(false)}
+                    className="secondary-btn"
                     style={{
                       padding: "0.75rem 1.25rem",
-                      borderRadius: "8px",
-                      background: "rgba(30, 41, 59, 0.6)",
-                      color: "var(--text-muted)",
-                      border: "1px solid var(--border-color)",
-                      fontSize: "0.85rem",
-                      cursor: "pointer",
+                      fontSize: "0.86rem",
                     }}
                   >
                     Đóng
