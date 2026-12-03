@@ -61,7 +61,7 @@ export default function App() {
           <Route path="/scan" element={<Scan user={user} />} />
           <Route path="/map" element={<EcoMap user={user} />} />
           <Route path="/guide" element={<Guide />} />
-          <Route path="/history" element={<History user={user} />} />
+          <Route path="/history" element={<History key={user?.uid ?? "guest"} user={user} />} />
           <Route path="/statistics" element={<Statistics user={user} />} />
           <Route path="/profile" element={<Profile user={user} />} />
           <Route

@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Webcam from "react-webcam";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import {
   Camera,
   UploadCloud,
@@ -23,7 +22,7 @@ Flag,
 } from "lucide-react";
 
 import { predictWasteImage } from "../api/wasteAPI";
-import { db } from "../firebase";
+import { addScan } from "../services/historyService";
 import ReportModal from "../components/ReportModal";
 
 export default function Scan({ user }) {
@@ -206,48 +205,6 @@ stopSpeaking();
     setErrorMsg(null);
   };
 
-  const saveHistoryToFirestore = async (data) => {
-    try {
-      await addDoc(collection(db, "history"), {
-        uid: user?.uid || "guest",
-        email: user?.email || "guest",
-        class: data.class || "Unknown",
-        type: data.type || "NON_RECYCLABLE",
-        confidence: data.confidence || 0,
-        guide: data.guide || "",
-        imagePreview: preview || "",
-        createdAt: serverTimestamp(),
-      });
-    } catch (err) {
-      console.warn("Firestore save skipped/error:", err);
-    }
-  };
-
-  const saveHistoryToLocalStorage = (data) => {
-    try {
-      const historyKey = user?.uid ? `history_${user.uid}` : "history_guest";
-      const history = JSON.parse(localStorage.getItem(historyKey)) || [];
-
-      history.unshift({
-        ...data,
-        uid: user?.uid || "guest",
-        email: user?.email || "Khách",
-        imagePreview: preview || "",
-        time: new Date().toLocaleString("vi-VN", {
-          hour: "2-digit",
-          minute: "2-digit",
-          day: "2-digit",
-          month: "2-digit",
-          year: "numeric",
-        }),
-      });
-
-      localStorage.setItem(historyKey, JSON.stringify(history.slice(0, 50)));
-    } catch (err) {
-      console.warn("LocalStorage save error:", err);
-    }
-  };
-
   const analyze = async () => {
     if (!file) {
       setErrorMsg("Vui lòng chọn hoặc chụp ảnh vật phẩm trước khi phân tích.");
@@ -261,8 +218,12 @@ stopSpeaking();
       const data = await predictWasteImage(file);
       setResult(data);
 
-      saveHistoryToLocalStorage(data);
-      await saveHistoryToFirestore(data);
+      try {
+        await addScan(user?.uid ?? "guest", { ...data, image: file });
+      } catch (error) {
+        const destination = user?.getIdToken ? "Firestore" : "bộ nhớ cục bộ";
+        setErrorMsg(`Đã phân tích ảnh nhưng không thể lưu lịch sử vào ${destination}. ${error.message}`);
+      }
 
       // Tự động phát âm thanh đọc kết quả sau khi quét xong
       const nextCatConfig = getCategoryConfig(data.type);
@@ -375,7 +336,7 @@ stopSpeaking();
 
         {/* ERROR NOTIFICATION */}
         {errorMsg && (
-          <div className="scan-alert-error">
+          <div className="scan-alert-error" role="alert">
             <AlertTriangle size={18} />
             <span>{errorMsg}</span>
           </div>
