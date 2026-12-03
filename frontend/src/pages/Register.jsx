@@ -14,6 +14,7 @@ import {
   Eye,
   EyeOff,
   ArrowRight,
+  Sparkles,
   AlertCircle,
   CheckCircle2
 } from "lucide-react";

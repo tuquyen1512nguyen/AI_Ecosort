@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Link, NavLink, useNavigate } from "react-router-dom";
 import {
   Recycle,
-  Home,
   Camera,
   MapPin,
   BookOpen,
@@ -21,10 +20,11 @@ import { getUserRole, getRoleBadgeConfig } from "../utils/authRoles";
 import { logoutUser } from "../utils/authService";
 
 /**
- * Thanh điều hướng chính (Light Eco Theme) - Phân quyền 3 cấp & 1 dòng chuẩn đẹp
- * - Khách (!user): Trang Chủ, Quét AI, Bản Đồ Trạm, Cẩm Nang + Đăng Nhập / Đăng Ký
+ * Thanh điều hướng chính (Light Eco Theme) - Phân quyền 3 cấp, luôn gọn 1 hàng
+ * - Khách (!user): Quét AI, Bản Đồ, Cẩm Nang + Đăng Nhập / Đăng Ký
  * - User (role="user"): + Lịch Sử, Thống Kê + Hồ Sơ & Đăng Xuất
- * - Admin (role="admin"): + Quản Trị AI + Hồ Sơ Admin & Đăng Xuất
+ * - Admin (role="admin"): + Quản Trị + Hồ Sơ Admin & Đăng Xuất
+ * (Click vào Logo EcoSort AI để về Trang Chủ)
  */
 export default function Navbar({ user }) {
   const navigate = useNavigate();
@@ -46,9 +46,8 @@ export default function Navbar({ user }) {
 
   const getNavLinks = () => {
     const publicLinks = [
-      { to: "/", label: "Trang Chủ", icon: <Home size={16} />, end: true },
       { to: "/scan", label: "Quét AI", icon: <Camera size={16} /> },
-      { to: "/map", label: "Bản Đồ Trạm", icon: <MapPin size={16} /> },
+      { to: "/map", label: "Bản Đồ", icon: <MapPin size={16} /> },
       { to: "/guide", label: "Cẩm Nang", icon: <BookOpen size={16} /> },
     ];
 
@@ -86,7 +85,7 @@ export default function Navbar({ user }) {
           flexWrap: "nowrap",
         }}
       >
-        {/* Brand Logo */}
+        {/* Brand Logo (Click về Trang Chủ) */}
         <div
           className="brand"
           style={{ flexShrink: 0, whiteSpace: "nowrap" }}
@@ -94,6 +93,7 @@ export default function Navbar({ user }) {
             navigate("/");
             closeMenu();
           }}
+          title="Về Trang Chủ EcoSort AI"
         >
           <div className="brand-icon">
             <Recycle size={22} className="spin-slow" />
@@ -104,10 +104,12 @@ export default function Navbar({ user }) {
           </div>
         </div>
 
-        {/* Desktop Navigation (1 dòng duy nhất) */}
+        {/* Desktop Navigation (Luôn gọn 1 dòng duy nhất) */}
         <div
           className="nav-links desktop-only"
           style={{
+            display: "flex",
+            alignItems: "center",
             gap: "0.25rem",
             flexWrap: "nowrap",
             whiteSpace: "nowrap",
@@ -118,37 +120,21 @@ export default function Navbar({ user }) {
             <NavLink
               key={link.to}
               to={link.to}
-              end={link.end}
               className={({ isActive }) =>
-                isActive ? "nav-item active" : "nav-item"
+                `nav-item ${link.isAdminOnly ? "admin-nav" : ""} ${isActive ? "active" : ""}`
               }
               style={{
                 whiteSpace: "nowrap",
                 flexShrink: 0,
-                padding: "0.48rem 0.72rem",
+                padding: "0.48rem 0.78rem",
                 fontSize: "0.875rem",
-                gap: "0.38rem",
+                gap: "0.4rem",
               }}
             >
               {link.icon}
               <span>{link.label}</span>
               {link.isAdminOnly && (
-                <span
-                  style={{
-                    fontSize: "0.65rem",
-                    fontWeight: 700,
-                    background: "#d1fae5",
-                    color: "#047857",
-                    padding: "0.1rem 0.35rem",
-                    borderRadius: "4px",
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "0.15rem",
-                  }}
-                >
-                  <Crown size={10} />
-                  Admin
-                </span>
+                <Crown size={13} style={{ color: "#7c3aed", flexShrink: 0 }} />
               )}
             </NavLink>
           ))}
@@ -160,7 +146,7 @@ export default function Navbar({ user }) {
           style={{
             display: "flex",
             alignItems: "center",
-            gap: "0.55rem",
+            gap: "0.5rem",
             flexShrink: 0,
             whiteSpace: "nowrap",
           }}
@@ -172,16 +158,17 @@ export default function Navbar({ user }) {
                 style={{
                   display: "inline-flex",
                   alignItems: "center",
-                  gap: "0.5rem",
-                  padding: "0.35rem 0.75rem",
+                  gap: "0.45rem",
+                  padding: "0.32rem 0.72rem",
                   borderRadius: "9999px",
-                  background: role === "admin" ? "#ecfdf5" : "#f8fafc",
-                  border: role === "admin" ? "1px solid #a7f3d0" : "1px solid #e2e8f0",
+                  background: role === "admin" ? "#f5f3ff" : "#f8fafc",
+                  border: role === "admin" ? "1px solid #ddd6fe" : "1px solid #e2e8f0",
                   textDecoration: "none",
                   color: "#0f172a",
                   fontSize: "0.84rem",
                   fontWeight: 600,
                   whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
                 title={`Vai trò: ${roleConfig.label} - Xem hồ sơ`}
               >
@@ -190,20 +177,21 @@ export default function Navbar({ user }) {
                     width: "26px",
                     height: "26px",
                     borderRadius: "50%",
-                    background: "#10b981",
+                    background: role === "admin" ? "#7c3aed" : "#10b981",
                     color: "#ffffff",
                     display: "inline-flex",
                     alignItems: "center",
                     justifyContent: "center",
-                    fontSize: "0.78rem",
+                    fontSize: "0.76rem",
                     fontWeight: 700,
+                    flexShrink: 0,
                   }}
                 >
                   {role === "admin" ? "👑" : displayName[0].toUpperCase()}
                 </span>
                 <span
                   style={{
-                    maxWidth: "105px",
+                    maxWidth: "100px",
                     overflow: "hidden",
                     textOverflow: "ellipsis",
                     whiteSpace: "nowrap",
@@ -220,15 +208,16 @@ export default function Navbar({ user }) {
                   display: "inline-flex",
                   alignItems: "center",
                   gap: "0.35rem",
-                  padding: "0.46rem 0.78rem",
+                  padding: "0.45rem 0.75rem",
                   borderRadius: "8px",
                   border: "1px solid #fecaca",
                   background: "#fef2f2",
                   color: "#dc2626",
-                  fontSize: "0.84rem",
+                  fontSize: "0.83rem",
                   fontWeight: 600,
                   cursor: "pointer",
                   whiteSpace: "nowrap",
+                  flexShrink: 0,
                 }}
                 title="Đăng xuất"
               >
@@ -242,7 +231,7 @@ export default function Navbar({ user }) {
                 to="/login"
                 className="secondary-btn"
                 style={{
-                  padding: "0.46rem 0.85rem",
+                  padding: "0.45rem 0.85rem",
                   fontSize: "0.85rem",
                   display: "inline-flex",
                   alignItems: "center",
@@ -257,7 +246,7 @@ export default function Navbar({ user }) {
                 to="/register"
                 className="primary-btn"
                 style={{
-                  padding: "0.46rem 0.95rem",
+                  padding: "0.45rem 0.95rem",
                   fontSize: "0.85rem",
                   display: "inline-flex",
                   alignItems: "center",
@@ -291,7 +280,6 @@ export default function Navbar({ user }) {
               <NavLink
                 key={link.to}
                 to={link.to}
-                end={link.end}
                 onClick={closeMenu}
                 className={({ isActive }) =>
                   isActive ? "mobile-nav-item active" : "mobile-nav-item"
