@@ -1,0 +1,47 @@
+diff --git a/firebase.history-emulator.json b/firebase.history-emulator.json
+index be52df8..a28195f 100644
+--- a/firebase.history-emulator.json
++++ b/firebase.history-emulator.json
+@@ -3,0 +4 @@
++    "auth": { "host": "127.0.0.1", "port": 9099 },
+diff --git a/frontend/src/firebase.js b/frontend/src/firebase.js
+index 0eafd63..dd8a3b5 100644
+--- a/frontend/src/firebase.js
++++ b/frontend/src/firebase.js
+@@ -5,2 +5,2 @@ import { initializeApp } from "firebase/app";
+-import { getAuth } from "firebase/auth";
+-import { getFirestore } from "firebase/firestore";
++import { connectAuthEmulator, getAuth } from "firebase/auth";
++import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
+@@ -8 +8,5 @@ import { getFirestore } from "firebase/firestore";
+-const firebaseConfig = {
++const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === "1";
++const firebaseConfig = useEmulators ? {
++  apiKey: "fake-api-key",
++  projectId: "demo-ecosort-history",
++} : {
+@@ -19 +23 @@ const firebaseConfig = {
+-export const isFirebaseConfigured = Boolean(
++export const isFirebaseConfigured = useEmulators || Boolean(
+@@ -33,0 +38,5 @@ export const db = getFirestore(app);
++if (useEmulators) {
++  connectAuthEmulator(auth, "http://127.0.0.1:9099");
++  connectFirestoreEmulator(db, "127.0.0.1", 8080);
++}
++
+diff --git a/frontend/vite.config.js b/frontend/vite.config.js
+index 7ff44dc..812b774 100644
+--- a/frontend/vite.config.js
++++ b/frontend/vite.config.js
+@@ -3,0 +4,2 @@ import react from "@vitejs/plugin-react";
++const useEmulators = process.env.VITE_USE_FIREBASE_EMULATORS === "1";
++
+@@ -5,0 +8 @@ export default defineConfig({
++  envDir: useEmulators ? false : undefined,
+@@ -9 +12 @@ export default defineConfig({
+-    host: true,
++    host: useEmulators ? "127.0.0.1" : true,
+@@ -11 +14 @@ export default defineConfig({
+-});
+\ No newline at end of file
++});
