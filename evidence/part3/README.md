@@ -120,3 +120,117 @@ Các cảnh báo Starlette về vòng đời `httpx` trong TestClient và cảnh
 - **Đạt:** Cài dependencies trong virtualenv sạch và chạy cả hai script backend, đạt 6/6 và 9/9.
 - **Đạt:** Có lệnh chạy và kết quả thực tế trong README và hồ sơ bằng chứng.
 - **Còn phải chạy lại:** Kiểm tra trên commit nộp cuối cùng và lưu chứng cứ với SHA mới nếu nhóm squash merge.
+
+---
+
+## Lần chạy 2 — Sau khi đồng bộ dependency frontend
+
+- **SHA chạy thử:** `52abe9d9577f92435b29df5e6ea7d8912627466e`.
+- **Thời gian:** Cài/build từ 16:04:30 ngày 07/12/2026 (UTC+7, Asia/Bangkok). Trình duyệt chạy từ 16:07:31 đến 16:07:45 cùng ngày.
+- **Môi trường:** Clone mới chưa có `node_modules`, Windows NT `10.0.26300.0`, Node.js `v22.15.0`, npm `10.9.2`. Các phiên bản thực tế gồm React/React DOM 19.2.6, Vite 6.4.2 và Lucide React 0.511.0.
+- **Nguyên nhân để ghi vào PR:** `git log --oneline -- frontend/package.json frontend/package-lock.json` và nội dung hai file ở `6a3f36d` cho thấy commit scaffold này đã thêm cả hai file với các dải dependency khác nhau. Commit `52abe9d` đồng bộ manifest theo lockfile. SHA blob của lockfile trước và sau đều là `65a096e24587bff62e36efdf654920f0d20c1e66`.
+- **Tiếp theo:** Đây vẫn là lần chạy thử. Chạy lại trên commit nộp cuối cùng và ghi SHA mới, nhất là khi lịch sử được squash.
+
+### Frontend trong clone sạch
+
+| Lệnh | Kết quả |
+| --- | --- |
+| `git rev-parse HEAD` | **Đạt.** SHA `52abe9d9577f92435b29df5e6ea7d8912627466e`. |
+| `npm ci` | **Đạt**, exit 0. npm báo 12 lỗ hổng trong cây dependency, chi tiết nguyên văn bên dưới. |
+| `npm run build` | **Đạt**, exit 0. Vite cảnh báo chunk lớn hơn 500 kB. |
+| Lint/test frontend từ `package.json` | **Không có script.** Manifest có `dev`, `build` và `preview`. Kiểm thử trình duyệt chạy bằng lệnh Playwright riêng. |
+
+`npm ci`:
+
+```text
+added 156 packages, and audited 157 packages in 23s
+
+13 packages are looking for funding
+  run `npm fund` for details
+
+12 vulnerabilities (1 low, 2 moderate, 8 high, 1 critical)
+
+To address all issues, run:
+  npm audit fix
+
+Run `npm audit` for details.
+```
+
+`npm run build`:
+
+```text
+> ecosort-frontend@1.0.0 build
+> vite build
+
+vite v6.4.2 building for production...
+transforming...
+✓ 1682 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                   1.10 kB │ gzip:   0.61 kB
+dist/assets/index-BfiiQo2b.css   57.89 kB │ gzip:  10.63 kB
+dist/assets/index-gzn-A8Ft.js   939.58 kB │ gzip: 244.69 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 8.55s
+```
+
+Exit code:
+
+```text
+npm ci exit=0
+npm run build exit=0
+Playwright exit=0
+```
+
+### Playwright trên checkout riêng
+
+Checkout Playwright dùng cùng SHA `52abe9d`, cài mới với `npm ci` và chạy patch Emulator từ Phần 1. Khi áp patch trực tiếp trên Windows, Git báo `error: patch failed: frontend/vite.config.js:11` và `error: frontend/vite.config.js: patch does not apply`. Chuẩn hóa CRLF của bản sao patch thành LF rồi áp vào index của checkout thử nghiệm. Sau đó đưa ba file về working tree và bỏ stage. Patch và ba file nguồn Emulator ở ngoài commit Phần 3.
+
+Các lệnh chính, chạy trong checkout Playwright với FastAPI cục bộ dùng `best.pt`:
+
+```powershell
+firebase emulators:start --only 'auth,firestore' --project demo-ecosort-history --config firebase.history-emulator.json
+```
+
+Ở cửa sổ Vite riêng trong `frontend/`:
+
+```powershell
+$env:VITE_USE_FIREBASE_EMULATORS = '1'
+$env:VITE_API_URL = 'http://127.0.0.1:8000/api'
+npm run dev -- --strictPort
+```
+
+Từ gốc clone trình duyệt, dùng cùng bản Playwright 1.58.2 đã cài ở Phần 1:
+
+```powershell
+$env:ECOSORT_PLAYWRIGHT = Join-Path $env:TEMP 'ecosort-part1-playwright/node_modules/playwright'
+node evidence/part1/verify-browser.cjs
+```
+
+| Bước | Kết quả mong đợi | Kết quả thực tế | Đạt/Không đạt |
+| --- | --- | --- | --- |
+| a | A đăng nhập và quét qua API cục bộ. | HTTP 200, nhãn `cardboard`. | **Đạt** |
+| b | Tải lại Lịch sử vẫn còn lượt quét. | Số thẻ trước và sau tải lại là `1/1`. | **Đạt** |
+| c | Thống kê cập nhật sau khi quay lại từ Quét. | Tổng lượt `0 → 1 → 2` qua liên kết trong ứng dụng. | **Đạt** |
+| d | B không thấy lịch sử A. Đọc trực tiếp bị từ chối. | Lịch sử B trống. SDK trả `permission-denied`. | **Đạt** |
+| e | Admin hiện trạng thái thiếu số liệu. | “Chưa có số liệu theo schema mới.” | **Đạt** |
+
+Lỗi đọc chéo nguyên văn từ Firebase SDK:
+
+```text
+permission-denied
+false for 'list' @ L5
+```
+
+Script lưu năm ảnh, `results.json` và video trong `evidence/part1/artifacts/` của checkout Playwright. Các file từ lần chạy 2 được giữ cục bộ.
+
+### Đối chiếu tiêu chí hoàn thành sau lần 2
+
+- **Đạt:** Dải dependency frontend khớp lockfile. `npm ci` và build thành công trên clone sạch. Playwright đạt 5/5 với React 19.
+- **Đạt ở lần 1:** Đã khai báo dependency backend, cài trong virtualenv sạch, chạy E2E 6/6 và vị trí 9/9. Thay đổi lần 2 chỉ sửa manifest frontend; hai script backend chưa được chạy lại trên SHA lần 2.
+- **Đạt:** README có lệnh chạy và evidence giữ cả lần thất bại lẫn lần chạy lại.
+- **Còn thiếu:** Chạy lại trên commit nộp cuối cùng. Cảnh báo npm audit và chunk lớn được ghi nhận trong log trên.
