@@ -32,3 +32,10 @@ frontend/dist-ssr/
 Thumbs.db
 .vscode/
 .idea/
+
+# Firebase Emulator logs
+firebase-debug*.log
+firestore-debug*.log
+ui-debug*.log
+database-debug*.log
+pubsub-debug*.log
