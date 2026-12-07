@@ -2,10 +2,14 @@
 // Firebase Configuration - EcoSort AI
 // ============================================================================
 import { initializeApp } from "firebase/app";
-import { getAuth } from "firebase/auth";
-import { getFirestore } from "firebase/firestore";
+import { connectAuthEmulator, getAuth } from "firebase/auth";
+import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 
-const firebaseConfig = {
+const useEmulators = import.meta.env.DEV && import.meta.env.VITE_USE_FIREBASE_EMULATORS === "1";
+const firebaseConfig = useEmulators ? {
+  apiKey: "fake-api-key",
+  projectId: "demo-ecosort-history",
+} : {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "AIzaSyAgFndURiR51uhOUJ1698avbC5i4o4Mc1s",
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "waste-detection-1868e.firebaseapp.com",
   projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "waste-detection-1868e",
@@ -16,7 +20,7 @@ const firebaseConfig = {
 };
 
 // Kiểm tra xem dự án đã được cấu hình Firebase API Key thực hay chưa
-export const isFirebaseConfigured = Boolean(
+export const isFirebaseConfigured = useEmulators || Boolean(
   firebaseConfig.apiKey &&
     firebaseConfig.apiKey !== "AIzaSyDummyKeyPlaceholder" &&
     !firebaseConfig.apiKey.includes("YOUR_") &&
@@ -30,5 +34,10 @@ const app = initializeApp(firebaseConfig);
 // Khởi tạo các services
 export const auth = getAuth(app);
 export const db = getFirestore(app);
+
+if (useEmulators) {
+  connectAuthEmulator(auth, "http://127.0.0.1:9099");
+  connectFirestoreEmulator(db, "127.0.0.1", 8080);
+}
 
 export default app;
