@@ -171,7 +171,8 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
   // Dữ liệu quản trị
   const [usersList, setUsersList] = useState([]);
   const [reports, setReports] = useState([]);
-  const [historyCount, setHistoryCount] = useState(0);
+  const [editingProfile, setEditingProfile] = useState(null);
+  const [savingProfile, setSavingProfile] = useState(false);
   const [loading, setLoading] = useState(true);
 
   // Bộ lọc
@@ -313,26 +314,6 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
         // ignore
       }
       setReports(mergedReports);
-
-      // 3. Đếm tổng lượt quét từ Firestore history + local cache
-      let totalScans = 0;
-      if (db) {
-        try {
-          const histSnap = await getDocs(collection(db, "history"));
-          totalScans = histSnap.size;
-        } catch {
-          // fallback
-        }
-      }
-      if (totalScans === 0) {
-        try {
-          const localHist = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
-          totalScans = Array.isArray(localHist) ? localHist.length : 0;
-        } catch {
-          totalScans = 0;
-        }
-      }
-      setHistoryCount(totalScans);
     } finally {
       setLoading(false);
     }
@@ -342,6 +323,42 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
     loadAdminData();
     checkBackendHealth();
   }, []);
+
+  const saveProfile = async (event) => {
+    event.preventDefault();
+    const { uid, displayName, email } = editingProfile;
+    const name = displayName.trim();
+    if (!name || !email.trim()) return;
+    setSavingProfile(true);
+    try {
+      await updateDoc(doc(db, "users", uid), { name, displayName: name, email: email.trim() });
+      setEditingProfile(null);
+      await loadAdminData();
+      showToast("Đã cập nhật hồ sơ.");
+    } catch (error) {
+      console.error("Không thể cập nhật hồ sơ:", error);
+      showToast("Không thể cập nhật hồ sơ Firestore.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
+
+  const deleteProfile = async (target) => {
+    if (!window.confirm(`Xóa hồ sơ Firestore của ${target.displayName}? Tài khoản đăng nhập và lịch sử quét vẫn được giữ lại.`)) return;
+    setSavingProfile(true);
+    try {
+      await deleteDoc(doc(db, "users", target.uid));
+      const remaining = usersList.filter(({ uid }) => uid !== target.uid);
+      setUsersList(remaining);
+      localStorage.setItem("ecosort_admin_users", JSON.stringify(remaining));
+      showToast("Đã xóa hồ sơ Firestore.");
+    } catch (error) {
+      console.error("Không thể xóa hồ sơ:", error);
+      showToast("Không thể xóa hồ sơ Firestore.");
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   // Đổi vai trò người dùng (Admin <-> User) đồng bộ Firestore + LocalStorage
   const handleToggleUserRole = async (targetUser) => {
@@ -619,10 +636,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                 <span style={{ color: "#64748b", fontSize: "0.85rem", fontWeight: 600 }}>Lượt Quét Rác AI</span>
                 <BarChart3 size={20} style={{ color: "#059669" }} />
               </div>
-              <h2 style={{ color: "#0f172a" }}>{historyCount}</h2>
-              <span style={{ fontSize: "0.8rem", color: "#64748b" }}>
-                Đồng bộ Firestore & Cache cục bộ
-              </span>
+              <p role="status">Chưa có số liệu theo schema mới.</p>
             </div>
 
             <div className="admin-kpi-card red-theme">
@@ -776,6 +790,30 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
       {/* ================================================================== */}
       {/* TAB 2: QUẢN LÝ NGƯỜI DÙNG */}
       {/* ================================================================== */}
+      {activeTab === "users" && editingProfile && (
+        <div className="edit-user-modal-overlay">
+          <form className="edit-user-card" role="dialog" aria-modal="true" aria-labelledby="edit-profile-title" onSubmit={saveProfile}>
+            <div className="edit-card-head">
+              <h4 id="edit-profile-title">Chỉnh sửa hồ sơ Firestore</h4>
+            </div>
+            <div className="edit-form-grid">
+              <label className="form-group">
+                Họ và tên
+                <input required value={editingProfile.displayName} onChange={(event) => setEditingProfile({ ...editingProfile, displayName: event.target.value })} />
+              </label>
+              <label className="form-group">
+                Email hồ sơ
+                <input required type="email" value={editingProfile.email} onChange={(event) => setEditingProfile({ ...editingProfile, email: event.target.value })} />
+              </label>
+            </div>
+            <div className="edit-form-actions">
+              <button type="button" className="secondary-btn" disabled={savingProfile} onClick={() => setEditingProfile(null)}>Hủy</button>
+              <button type="submit" className="primary-btn" disabled={savingProfile}>Lưu hồ sơ</button>
+            </div>
+          </form>
+        </div>
+      )}
+
       {activeTab === "users" && (
         <div className="admin-panel-card">
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", flexWrap: "wrap", gap: "1rem", marginBottom: "1.25rem" }}>
@@ -878,6 +916,16 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                       </td>
                       <td style={{ padding: "0.85rem 0.75rem", textAlign: "right" }}>
                         <div style={{ display: "inline-flex", gap: "0.45rem" }}>
+                          {u.fromFirestore && (
+                            <>
+                              <button type="button" className="secondary-btn" disabled={savingProfile} onClick={() => setEditingProfile(u)}>
+                                Sửa hồ sơ
+                              </button>
+                              <button type="button" className="secondary-btn" disabled={savingProfile} onClick={() => deleteProfile(u)}>
+                                Xóa hồ sơ
+                              </button>
+                            </>
+                          )}
                           <button
                             type="button"
                             onClick={() => handleToggleUserRole(u)}
