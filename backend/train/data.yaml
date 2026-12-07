@@ -1,7 +1,8 @@
-path: D:/Đồ án chuyên ngành 1/waste-detection-main/backend/train/datasets
-
-train: images/train
-val: images/val
+# Cấu hình YOLO detection 22 lớp từ pipeline cũ.
+# Đặt dữ liệu detection trong thư mục datasets cạnh file này.
+# Checkpoint phân loại 10 lớp dùng các thư mục ảnh theo nhãn (xem document/3.6_Danh_Gia_Mo_Hinh.md).
+train: datasets/images/train
+val: datasets/images/val
 
 names:
   0: cardboard_box

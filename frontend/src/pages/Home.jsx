@@ -39,7 +39,7 @@ export default function Home() {
           </h1>
 
           <p className="hero-subtitle">
-            EcoSort AI áp dụng thị giác máy tính YOLOv8 tiên tiến giúp nhận diện chính xác 22+ loại rác thải sinh hoạt trong chưa đầy 0.5 giây và hướng dẫn xử lý đúng quy chuẩn tại nguồn.
+            EcoSort AI dùng YOLOv8s-cls để phân loại ảnh theo 10 nhãn rác và hướng dẫn cách xử lý.
           </p>
 
           <div className="hero-actions">
@@ -60,7 +60,7 @@ export default function Home() {
             </div>
             <div className="trust-item">
               <Zap size={16} color="#0ea5e9" />
-              <span>Tốc độ &lt; 0.5s</span>
+              <span>Phân loại từ ảnh</span>
             </div>
             <div className="trust-item">
               <ShieldCheck size={16} color="#8b5cf6" />
@@ -101,7 +101,7 @@ export default function Home() {
                 </div>
 
                 <div className="mockup-bbox">
-                  <span className="bbox-label">Chai nhựa PET (98.6%)</span>
+                  <span className="bbox-label">Ví dụ: Nhựa</span>
                 </div>
               </div>
 
@@ -112,9 +112,9 @@ export default function Home() {
                     <Recycle size={12} />
                     <span>RÁC TÁI CHẾ</span>
                   </div>
-                  <span className="mockup-conf">98.6% Chính xác</span>
+                  <span className="mockup-conf">Kết quả minh họa</span>
                 </div>
-                <p className="mockup-item-name">Chai nhựa trong suốt (Plastic Bottle)</p>
+                <p className="mockup-item-name">Nhựa (plastic)</p>
                 <div className="mockup-step-tip">
                   <span>💡 Hướng dẫn:</span> Súc sạch nước, bóp dẹp thân chai, bỏ vào thùng màu xanh.
                 </div>
@@ -133,8 +133,8 @@ export default function Home() {
             <div className="floating-badge badge-speed">
               <Zap size={18} color="#0ea5e9" />
               <div>
-                <strong>0.38s</strong>
-                <p>Thời gian nhận diện</p>
+                <strong>YOLOv8s-cls</strong>
+                <p>Mô hình phân loại ảnh</p>
               </div>
             </div>
           </div>
@@ -168,8 +168,8 @@ export default function Home() {
             <Sparkles size={26} />
           </div>
           <div className="stat-info">
-            <h3>98.6%</h3>
-            <p>Độ chính xác mô hình AI</p>
+            <h3>10 nhãn</h3>
+            <p>Nhãn phân loại của mô hình</p>
           </div>
         </div>
 
@@ -329,7 +329,7 @@ export default function Home() {
               <BookOpen size={24} />
             </div>
             <h3>Thư Viện Kiến Thức Môi Trường</h3>
-            <p>Cẩm nang phân loại chi tiết với hướng dẫn cụ thể cho hơn 22 nhóm rác phổ thông.</p>
+            <p>Cẩm nang hướng dẫn 8 chủ đề xử lý rác phổ thông.</p>
             <Link to="/guide" className="feat-link">
               Đọc cẩm nang <ArrowRight size={15} />
             </Link>
