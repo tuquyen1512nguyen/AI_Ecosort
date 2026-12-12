@@ -14,13 +14,11 @@ import {
   signOut,
   onAuthStateChanged,
 } from "firebase/auth";
-import { doc, getDoc, setDoc, serverTimestamp } from "firebase/firestore";
+import { doc, getDocFromServer, runTransaction, serverTimestamp } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "../firebase";
-import { DEFAULT_ADMIN_EMAILS } from "./authRoles";
 
 const LOCAL_ACCOUNTS_KEY = "ecosort_local_accounts";
 const LOCAL_SESSION_KEY = "ecosort_local_session";
-const ADMIN_USERS_KEY = "ecosort_admin_users";
 const AUTH_EVENT = "ecosort-auth-changed";
 
 // Tài khoản kiểm thử mặc định đồng bộ với Login.jsx & AdminDashboard.jsx
@@ -85,37 +83,7 @@ function saveLocalAccounts(accounts) {
   }
 }
 
-function syncUserToAdminList(userObj) {
-  try {
-    const existing = JSON.parse(localStorage.getItem(ADMIN_USERS_KEY) || "[]");
-    const list = Array.isArray(existing) ? existing : [];
-    const idx = list.findIndex(
-      (u) => u.uid === userObj.uid || u.email?.toLowerCase() === userObj.email.toLowerCase()
-    );
-    const adminEntry = {
-      uid: userObj.uid,
-      email: userObj.email,
-      displayName: userObj.displayName,
-      role: userObj.role || "user",
-      city: "TP. Hồ Chí Minh",
-      district: "Quận 1",
-      ecoPoints: userObj.ecoPoints || 0,
-      ecoStreak: 1,
-      avatar: userObj.role === "admin" ? "👑" : "🌱",
-      joinedAt: userObj.createdAt || new Date().toISOString(),
-      status: "active",
-    };
 
-    if (idx >= 0) {
-      list[idx] = { ...list[idx], ...adminEntry };
-    } else {
-      list.unshift(adminEntry);
-    }
-    localStorage.setItem(ADMIN_USERS_KEY, JSON.stringify(list));
-  } catch (err) {
-    console.warn("Lỗi đồng bộ ecosort_admin_users:", err);
-  }
-}
 
 export function getLocalSessionUser() {
   try {
@@ -149,19 +117,14 @@ function registerLocalUser({ email, password, displayName }) {
     throw dupError;
   }
 
-  const assignedRole =
-    normalizedEmail.endsWith("@ecosort.ai") || DEFAULT_ADMIN_EMAILS.includes(normalizedEmail)
-      ? "admin"
-      : "user";
-
   const newAccount = {
     uid: `local_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`,
     email: normalizedEmail,
     password,
     displayName: (displayName || "").trim() || normalizedEmail.split("@")[0],
-    role: assignedRole,
-    ecoPoints: assignedRole === "admin" ? 500 : 0,
-    photoURL: assignedRole === "admin" ? "👑" : "🌱",
+    role: "user",
+    ecoPoints: 0,
+    photoURL: "🌱",
     emailVerified: true,
     isLocalAuth: true,
     createdAt: new Date().toISOString(),
@@ -169,7 +132,6 @@ function registerLocalUser({ email, password, displayName }) {
 
   accounts.push(newAccount);
   saveLocalAccounts(accounts);
-  syncUserToAdminList(newAccount);
 
   const { password: _pwd, ...sessionUser } = newAccount;
   setLocalSessionUser(sessionUser);
@@ -196,17 +158,35 @@ function loginLocalUser({ email, password }) {
   return sessionUser;
 }
 
+export async function ensureFirebaseProfile(firebaseUser, displayName) {
+  if (!firebaseUser?.email || auth.currentUser?.uid !== firebaseUser.uid) {
+    throw new Error("Cần phiên Firebase hợp lệ để tạo hồ sơ.");
+  }
+  const ref = doc(db, "users", firebaseUser.uid);
+  const email = firebaseUser.email.trim().toLowerCase();
+  const name = displayName || firebaseUser.displayName || email.split("@")[0];
+
+  await runTransaction(db, async (transaction) => {
+    if ((await transaction.get(ref)).exists()) return;
+    transaction.set(ref, {
+      uid: firebaseUser.uid,
+      email,
+      name,
+      displayName: name,
+      role: "user",
+      status: "active",
+      ecoPoints: 0,
+      createdAt: serverTimestamp(),
+    });
+  });
+}
+
 async function enrichFirebaseUser(fbUser) {
   if (!fbUser) return null;
   const email = (fbUser.email || "").toLowerCase();
-  const defaultRole =
-    email.endsWith("@ecosort.ai") || DEFAULT_ADMIN_EMAILS.includes(email)
-      ? "admin"
-      : "user";
-
   let profileData = {};
   try {
-    const snap = await getDoc(doc(db, "users", fbUser.uid));
+    const snap = await getDocFromServer(doc(db, "users", fbUser.uid));
     if (snap.exists()) {
       profileData = snap.data() || {};
     }
@@ -221,7 +201,8 @@ async function enrichFirebaseUser(fbUser) {
     name: profileData.name || fbUser.displayName || email.split("@")[0],
     photoURL: fbUser.photoURL || profileData.photoURL || null,
     emailVerified: fbUser.emailVerified,
-    role: profileData.role || defaultRole,
+    role: profileData.role === "admin" ? "admin" : "user",
+    status: profileData.status,
     getIdToken: (...args) => fbUser.getIdToken(...args),
   };
 
@@ -258,25 +239,7 @@ export async function registerUser({ email, password, displayName }) {
         await updateProfile(user, { displayName });
       }
 
-      const assignedRole =
-        normalizedEmail.endsWith("@ecosort.ai") || DEFAULT_ADMIN_EMAILS.includes(normalizedEmail)
-          ? "admin"
-          : "user";
-
-      try {
-        await setDoc(doc(db, "users", user.uid), {
-          uid: user.uid,
-          name: displayName || normalizedEmail.split("@")[0],
-          displayName: displayName || normalizedEmail.split("@")[0],
-          email: user.email,
-          ecoPoints: assignedRole === "admin" ? 500 : 0,
-          role: assignedRole,
-          status: "Hoạt động",
-          createdAt: serverTimestamp(),
-        });
-      } catch (dbErr) {
-        console.warn("Không thể ghi hồ sơ Firestore khi đăng ký:", dbErr);
-      }
+      await ensureFirebaseProfile(user, displayName);
 
       return await enrichFirebaseUser(user);
     } catch (err) {

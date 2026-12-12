@@ -8,10 +8,10 @@ import {
 import {
   doc,
   getDoc,
-  setDoc,
+  updateDoc,
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
-import { logoutUser } from "../utils/authService";
+import { ensureFirebaseProfile, logoutUser } from "../utils/authService";
 import { getUserRole, getRoleBadgeConfig } from "../utils/authRoles";
 import { getCurrentUserLocation } from "../api/locationAPI";
 import { getHistory } from "../services/historyService";
@@ -202,7 +202,7 @@ function ProfilePage({ user }) {
     try {
       localStorage.setItem("ecosort_user_avatar", selectedAvatar);
 
-      if (auth.currentUser) {
+      if (auth.currentUser?.uid === user.uid) {
         try {
           await updateProfile(auth.currentUser, { displayName });
         } catch {
@@ -210,11 +210,9 @@ function ProfilePage({ user }) {
         }
       }
 
-      await setDoc(
-        doc(db, "users", user.uid),
-        {
-          uid: user.uid,
-          email: user.email,
+      if (auth.currentUser?.uid === user.uid) {
+        await ensureFirebaseProfile(auth.currentUser);
+        await updateDoc(doc(db, "users", user.uid), {
           name: displayName,
           displayName,
           phoneNumber,
@@ -224,15 +222,14 @@ function ProfilePage({ user }) {
           bio,
           ecoGoal,
           photoURL: selectedAvatar,
-          role,
-        },
-        { merge: true }
-      );
-
-      showNotice("Đã cập nhật hồ sơ cá nhân và đồng bộ lên Firestore thành công!");
+        });
+        showNotice("Đã cập nhật hồ sơ cá nhân và đồng bộ lên Firestore thành công!");
+      } else {
+        showNotice("Đã lưu ảnh đại diện cục bộ.");
+      }
     } catch (err) {
       console.error(err);
-      showNotice("Đã lưu cục bộ (chưa đồng bộ được Firestore lúc này).");
+      showNotice("Không thể đồng bộ hồ sơ Firestore lúc này.", true);
     } finally {
       setLoading(false);
     }

@@ -1,8 +1,97 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function owner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    function callerProfile() {
+      return /databases/$(database)/documents/users/$(request.auth.uid);
+    }
+    function isAdmin() {
+      return signedIn()
+        && exists(callerProfile())
+        && get(callerProfile()).data.get('role', 'user') == 'admin'
+        && get(callerProfile()).data.get('status', 'active') != 'locked';
+    }
+    function profileFields() {
+      return [
+        'name', 'displayName', 'phoneNumber', 'city', 'district', 'address',
+        'bio', 'ecoGoal', 'photoURL', 'latitude', 'longitude',
+        'location_source', 'location_updated_at'
+      ];
+    }
+    function profileChanges() {
+      return request.resource.data.diff(resource.data).affectedKeys();
+    }
+    function registrationFields() {
+      return ['uid', 'email', 'role', 'status', 'ecoPoints', 'createdAt'];
+    }
+
+    match /users/{userId} {
+      allow get: if owner(userId) || isAdmin();
+      allow list: if isAdmin();
+      allow create: if owner(userId)
+        && request.resource.data.keys().hasAll(registrationFields())
+        && request.resource.data.keys().hasOnly(profileFields().concat(registrationFields()))
+        && request.resource.data.uid == userId
+        && request.auth.token.email is string
+        && request.resource.data.email is string
+        && request.resource.data.email.lower() == request.auth.token.email.lower()
+        && request.resource.data.role == 'user'
+        && request.resource.data.status == 'active'
+        && request.resource.data.ecoPoints == 0
+        && request.resource.data.createdAt == request.time;
+      allow update: if (owner(userId) && profileChanges().hasOnly(profileFields()))
+        || (isAdmin()
+          && profileChanges().hasOnly(profileFields().concat(['email', 'role', 'status']))
+          && (!profileChanges().hasAny(['email']) || request.resource.data.email is string)
+          && (!profileChanges().hasAny(['role']) || request.resource.data.role in ['user', 'admin'])
+          && (!profileChanges().hasAny(['status']) || request.resource.data.status in ['active', 'locked'])
+          && (!profileChanges().hasAny(['role', 'status']) || !owner(userId)));
+      allow delete: if isAdmin() && !owner(userId);
+    }
+
     match /users/{uid}/history/{entryId} {
-      allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
+      allow read, create, update, delete: if owner(uid);
+    }
+
+    function reportFields() {
+      return [
+        'reporterUid', 'predictedClass', 'predictedType', 'confidence',
+        'reason', 'suggestedClass', 'suggestedCategory', 'userNote',
+        'serverTimestamp', 'status'
+      ];
+    }
+
+    match /misclassifications/{reportId} {
+      allow get: if signedIn()
+        && (resource.data.get('reporterUid', '') == request.auth.uid || isAdmin());
+      allow list: if isAdmin();
+      allow create: if signedIn()
+        && request.resource.data.keys().hasAll(reportFields())
+        && request.resource.data.keys().hasOnly(reportFields())
+        && request.resource.data.reporterUid == request.auth.uid
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.serverTimestamp == request.time
+        && request.resource.data.predictedClass is string
+        && request.resource.data.predictedType is string
+        && request.resource.data.confidence is number
+        && request.resource.data.confidence >= 0
+        && request.resource.data.confidence <= 100
+        && request.resource.data.reason is string
+        && request.resource.data.suggestedClass is string
+        && request.resource.data.suggestedCategory is string
+        && request.resource.data.userNote is string
+        && request.resource.data.userNote.size() <= 2000;
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['status', 'reviewedByUid', 'reviewedAt'])
+        && request.resource.data.status in ['APPROVED', 'REJECTED']
+        && request.resource.data.reviewedByUid == request.auth.uid
+        && request.resource.data.reviewedAt == request.time;
     }
   }
 }

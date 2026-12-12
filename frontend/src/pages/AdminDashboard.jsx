@@ -140,30 +140,6 @@ export const SYSTEM_WASTE_CLASSES = [
   },
 ];
 
-const DEMO_USERS = [
-  {
-    uid: "usr_admin_master",
-    email: "admin@ecosort.ai",
-    displayName: "Admin EcoSort AI",
-    role: "admin",
-    ecoPoints: 500,
-    status: "active",
-    joinedAt: "2026-09-01T08:00:00.000Z",
-  },
-  {
-    uid: "usr_green_citizen_01",
-    email: "hoangnam.eco@gmail.com",
-    displayName: "Lê Hoàng Nam",
-    role: "user",
-    ecoPoints: 385,
-    status: "active",
-    joinedAt: "2026-09-12T10:15:00.000Z",
-  },
-];
-
-/**
- * Trang Quản Trị Hệ Thống EcoSort AI (Light Eco Theme - Gọn gàng, Dễ quản lý)
- */
 export default function AdminDashboard({ user, defaultTab = "overview" }) {
   const [searchParams, setSearchParams] = useSearchParams();
   const [activeTab, setActiveTab] = useState(searchParams.get("tab") || defaultTab || "overview");
@@ -234,47 +210,27 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
   const loadAdminData = async () => {
     setLoading(true);
     try {
-      // 1. Tải danh sách người dùng
-      const mergedUsersMap = new Map();
+      // Trạng thái cũ "Hoạt động" được hiển thị như active.
       try {
-        const localUsers = JSON.parse(localStorage.getItem("ecosort_admin_users") || "[]");
-        if (Array.isArray(localUsers)) {
-          localUsers.forEach((u) => {
-            if (u?.uid) mergedUsersMap.set(u.uid, u);
-          });
-        }
-      } catch {
-        // ignore
+        const snapshot = await getDocs(collection(db, "users"));
+        setUsersList(snapshot.docs.map((entry) => {
+          const data = entry.data();
+          return {
+            uid: entry.id,
+            email: data.email || "",
+            displayName: data.displayName || data.name || data.email?.split("@")[0] || "Người dùng",
+            role: data.role === "admin" ? "admin" : "user",
+            ecoPoints: data.ecoPoints || 0,
+            status: data.status === "locked" ? "locked" : "active",
+            joinedAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt,
+            fromFirestore: true,
+          };
+        }));
+      } catch (error) {
+        setUsersList([]);
+        showToast("Không thể tải danh sách hồ sơ từ Firestore.");
+        console.warn("Không thể tải danh sách hồ sơ:", error);
       }
-
-      if (db) {
-        try {
-          const usersSnap = await getDocs(collection(db, "users"));
-          usersSnap.docs.forEach((d) => {
-            const data = d.data();
-            mergedUsersMap.set(d.id, {
-              uid: d.id,
-              email: data.email || "",
-              displayName: data.displayName || data.name || data.email?.split("@")[0] || "Người dùng",
-              role: data.role || "user",
-              ecoPoints: data.ecoPoints || 0,
-              status: data.status === "locked" ? "locked" : "active",
-              joinedAt: data.createdAt?.toDate ? data.createdAt.toDate().toISOString() : data.createdAt || new Date().toISOString(),
-              fromFirestore: true,
-            });
-          });
-        } catch (err) {
-          console.warn("Không thể tải collection users từ Firestore:", err);
-        }
-      }
-
-      if (mergedUsersMap.size === 0) {
-        DEMO_USERS.forEach((u) => mergedUsersMap.set(u.uid, u));
-      }
-
-      const finalUsers = Array.from(mergedUsersMap.values());
-      setUsersList(finalUsers);
-      localStorage.setItem("ecosort_admin_users", JSON.stringify(finalUsers));
 
       // 2. Tải báo cáo phản hồi AI (misclassifications)
       const mergedReports = [];
@@ -344,13 +300,12 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
   };
 
   const deleteProfile = async (target) => {
+    if (target.uid === user?.uid) return;
     if (!window.confirm(`Xóa hồ sơ Firestore của ${target.displayName}? Tài khoản đăng nhập và lịch sử quét vẫn được giữ lại.`)) return;
     setSavingProfile(true);
     try {
       await deleteDoc(doc(db, "users", target.uid));
-      const remaining = usersList.filter(({ uid }) => uid !== target.uid);
-      setUsersList(remaining);
-      localStorage.setItem("ecosort_admin_users", JSON.stringify(remaining));
+      setUsersList((current) => current.filter(({ uid }) => uid !== target.uid));
       showToast("Đã xóa hồ sơ Firestore.");
     } catch (error) {
       console.error("Không thể xóa hồ sơ:", error);
@@ -360,42 +315,33 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
     }
   };
 
-  // Đổi vai trò người dùng (Admin <-> User) đồng bộ Firestore + LocalStorage
-  const handleToggleUserRole = async (targetUser) => {
-    const nextRole = targetUser.role === "admin" ? "user" : "admin";
-    const updated = usersList.map((u) =>
-      u.uid === targetUser.uid ? { ...u, role: nextRole } : u
-    );
-    setUsersList(updated);
-    localStorage.setItem("ecosort_admin_users", JSON.stringify(updated));
-
-    if (db && targetUser.fromFirestore) {
-      try {
-        await updateDoc(doc(db, "users", targetUser.uid), { role: nextRole });
-      } catch (err) {
-        console.warn("Cập nhật role Firestore không thành công:", err);
-      }
+  const updateAccountAccess = async (target, fields, successMessage) => {
+    if (target.uid === user?.uid || savingProfile) return;
+    setSavingProfile(true);
+    try {
+      await updateDoc(doc(db, "users", target.uid), fields);
+      setUsersList((current) => current.map((entry) =>
+        entry.uid === target.uid ? { ...entry, ...fields } : entry
+      ));
+      showToast(successMessage);
+    } catch (error) {
+      console.warn("Không thể cập nhật quyền hoặc trạng thái:", error);
+      showToast("Không thể cập nhật quyền hoặc trạng thái Firestore.");
+    } finally {
+      setSavingProfile(false);
     }
-    showToast(`Đã cập nhật quyền ${targetUser.displayName} thành ${nextRole === "admin" ? "Admin" : "Người dùng"}.`);
   };
 
-  // Khóa / Mở khóa tài khoản
-  const handleToggleUserStatus = async (targetUser) => {
-    const nextStatus = targetUser.status === "locked" ? "active" : "locked";
-    const updated = usersList.map((u) =>
-      u.uid === targetUser.uid ? { ...u, status: nextStatus } : u
-    );
-    setUsersList(updated);
-    localStorage.setItem("ecosort_admin_users", JSON.stringify(updated));
+  const handleToggleUserRole = (target) => {
+    const role = target.role === "admin" ? "user" : "admin";
+    return updateAccountAccess(target, { role }, `Đã đổi vai trò của ${target.displayName}.`);
+  };
 
-    if (db && targetUser.fromFirestore) {
-      try {
-        await updateDoc(doc(db, "users", targetUser.uid), { status: nextStatus });
-      } catch {
-        // ignore
-      }
-    }
-    showToast(nextStatus === "locked" ? `Đã tạm khóa tài khoản ${targetUser.displayName}.` : `Đã mở khóa tài khoản ${targetUser.displayName}.`);
+  const handleToggleUserStatus = (target) => {
+    const status = target.status === "locked" ? "active" : "locked";
+    return updateAccountAccess(target, { status },
+      status === "locked" ? `Đã tạm khóa ${target.displayName}.` : `Đã mở khóa ${target.displayName}.`
+    );
   };
 
   // Duyệt / Từ chối báo cáo nhận diện sai
@@ -921,13 +867,14 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                               <button type="button" className="secondary-btn" disabled={savingProfile} onClick={() => setEditingProfile(u)}>
                                 Sửa hồ sơ
                               </button>
-                              <button type="button" className="secondary-btn" disabled={savingProfile} onClick={() => deleteProfile(u)}>
+                              <button type="button" className="secondary-btn" disabled={savingProfile || u.uid === user?.uid} onClick={() => deleteProfile(u)}>
                                 Xóa hồ sơ
                               </button>
                             </>
                           )}
                           <button
                             type="button"
+                            disabled={savingProfile || u.uid === user?.uid}
                             onClick={() => handleToggleUserRole(u)}
                             style={{
                               padding: "0.38rem 0.7rem",
@@ -944,6 +891,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                           </button>
                           <button
                             type="button"
+                            disabled={savingProfile || u.uid === user?.uid}
                             onClick={() => handleToggleUserStatus(u)}
                             style={{
                               padding: "0.38rem 0.65rem",
