@@ -132,6 +132,32 @@ Trước khi dùng với dự án Firebase thật, thêm khối quy tắc lịch
 
 ---
 
+## Kiểm tra từ checkout sạch
+
+Chạy từ thư mục gốc của clone, với Python và Node đã cài. Checkout dùng để kiểm tra không cần cấu hình Firebase thật. Xem [kết quả lần chạy trên 649f39f](evidence/part3/README.md) và chạy lại trên commit nộp.
+
+### Frontend
+
+```powershell
+npm --prefix frontend ci
+npm --prefix frontend run build
+```
+
+Nếu bước cài đặt thất bại, giữ nguyên thông báo lỗi để đối chiếu với manifest và lockfile trước khi chạy lại.
+
+### Kiểm thử backend
+
+```powershell
+python -m venv .venv-part3
+.\.venv-part3\Scripts\python.exe -m pip install -r backend/requirements-test.txt
+.\.venv-part3\Scripts\python.exe -X utf8 backend/test_backend_e2e.py
+.\.venv-part3\Scripts\python.exe -X utf8 backend/tests/test_location_api.py
+```
+
+Chạy hai script trong môi trường thử nghiệm, không cung cấp credentials Firebase, file `.env` thật hay cấu hình API bên ngoài. Script backend dùng FastAPI TestClient. Script vị trí dùng tệp JSON tạm và nhánh xác thực local.
+
+---
+
 ## 👥 Tác Giả & Giấy Phép Bản Quyền (License)
 
 * **Nhóm phát triển:** EcoSort AI Development Team
