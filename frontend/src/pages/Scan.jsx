@@ -474,7 +474,7 @@ stopSpeaking();
         <div className="scan-tips-card">
           <div className="tips-head">
             <Info size={16} color="#10b981" />
-            <span>Mẹo chụp ảnh để đạt độ chính xác cao (&gt;95%):</span>
+            <span>Mẹo chụp ảnh rõ vật phẩm</span>
           </div>
           <div className="tips-list">
             <div className="tip-item">
@@ -635,7 +635,7 @@ stopSpeaking();
             <div className="waiting-checklist">
               <div className="wait-item">
                 <CheckCircle2 size={16} color="#10b981" />
-                <span>Hỗ trợ 22 nhóm rác thải sinh hoạt</span>
+                <span>Checkpoint mặc định hỗ trợ 10 nhãn rác</span>
               </div>
               <div className="wait-item">
                 <CheckCircle2 size={16} color="#10b981" />

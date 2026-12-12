@@ -328,7 +328,7 @@ function PersonalStatistics({ uid, email }) {
             <div>
               <span className="spec-label">Mô hình Nhận Diện</span>
               <strong className="spec-name">YOLOv8 Computer Vision</strong>
-              <p>Phân loại 22 nhóm nhãn với độ trễ &lt; 0.5s</p>
+              <p>YOLOv8s-cls phân loại ảnh theo 10 nhãn</p>
             </div>
           </div>
 

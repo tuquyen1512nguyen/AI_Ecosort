@@ -15,7 +15,7 @@
 
 **EcoSort AI** là nền tảng ứng dụng thông minh giải quyết bài toán cốt lõi của cuộc khủng hoảng môi trường đô thị: **Phân loại rác thải tại nguồn**. Nhằm đáp ứng các quy định nghiêm ngặt của Luật Bảo vệ Môi trường và tháo gỡ khó khăn nhận thức của người dân trước ma trận bao bì phức tạp, hệ thống mang đến trải nghiệm phân loại rác tức thời:
 
-* **Nhận diện Thị giác Máy tính Tức thời:** Ứng dụng mô hình **YOLOv8 Nano** được huấn luyện riêng biệt trên 22 phân loại rác sinh hoạt phổ biến, độ chính xác **mAP@0.5 đạt 89.4%**, độ trễ suy luận siêu thấp **< 50ms**.
+* **Phân loại ảnh rác:** Checkpoint mặc định **YOLOv8s-cls** nhận một ảnh và trả về nhãn Top-1 trong 10 lớp. Chỉ số Top-1/Top-5 trên tập kiểm thử và độ trễ hiện chưa đo.
 * **Định chuẩn 3 Nhóm Rác Môi trường:** Tự động quy đổi và gắn mã màu nhận diện trực quan:
   * 🟢 **Rác Tái Chế (Recyclable - `#22c55e`):** Chai nhựa, lon kim loại, thùng carton, nắp chai, giấy tái chế.
   * ⚪ **Rác Không Tái Chế / Sinh Hoạt (Non-Recyclable - `#64748b`):** Túi nilon, hộp xốp, que gỗ, ống hút, vỏ bánh kẹo, đồ dùng một lần.
@@ -33,10 +33,11 @@ Toàn bộ tài liệu phân tích nghiệp vụ, kiến trúc phần mềm, câ
 | STT | Tài Liệu | Tóm Tắt Nội Dung | Liên Kết Trực Tiếp |
 | :---: | :--- | :--- | :---: |
 | **3.1** | **Khám phá Sản phẩm (Product Discovery)** | Bối cảnh khủng hoảng rác thải đô thị; Khảo sát người dùng N=350; Bản đồ thấu cảm (Empathy Map); Ma trận cạnh tranh; Value Proposition Canvas & Lean Business Model Canvas (BMC). | 📄 [Xem File 3.1](./document/3.1_Kham_Pha_San_Pham_Product_Discovery.md) |
-| **3.2** | **Tài liệu Yêu cầu Sản phẩm (PRD)** | Tuyên ngôn tầm nhìn & Mục tiêu chiến lược OKRs; 3 User Personas chi tiết; Bản đồ hành trình người dùng; Yêu cầu chức năng FR-1 đến FR-7; Yêu cầu phi chức năng NFR; Ma trận phân loại 22 lớp; Lộ trình phát hành. | 📄 [Xem File 3.2](./document/3.2_Tai_Lieu_Yeu_Cau_San_Pham_PRD.md) |
-| **3.3** | **Phân tích Yêu cầu Kỹ thuật Hệ thống** | Sơ đồ luồng dữ liệu DFD Level 0 & Level 1; Sequence Diagram quy trình nhận diện; Kiến trúc 3 tầng phân tách; Đánh đổi kỹ thuật (YOLOv8 Nano vs ViT); Thiết kế Schema Firestore & Data Dictionary; Đặc tả API RESTful. | 📄 [Xem File 3.3](./document/3.3_Phan_Tich_Yeu_Cau.md) |
+| **3.2** | **Tài liệu Yêu cầu Sản phẩm (PRD)** | Tuyên ngôn tầm nhìn & Mục tiêu chiến lược OKRs; 3 User Personas chi tiết; Bản đồ hành trình người dùng; Yêu cầu chức năng FR-1 đến FR-7; Yêu cầu phi chức năng NFR; Ma trận 10 nhãn; Lộ trình phát hành. | 📄 [Xem File 3.2](./document/3.2_Tai_Lieu_Yeu_Cau_San_Pham_PRD.md) |
+| **3.3** | **Phân tích Yêu cầu Kỹ thuật Hệ thống** | Sơ đồ luồng dữ liệu DFD Level 0 & Level 1; Sequence Diagram quy trình nhận diện; Kiến trúc 3 tầng phân tách; Đánh đổi kỹ thuật (phân loại ảnh và phát hiện vật thể); Thiết kế Schema Firestore & Data Dictionary; Đặc tả API RESTful. | 📄 [Xem File 3.3](./document/3.3_Phan_Tich_Yeu_Cau.md) |
 | **3.4** | **User Stories & Tiêu chí Chấp nhận** | Khung chuẩn mực Agile Scrum; 6 Epics; 13 User Stories hoàn chỉnh; Tiêu chí chấp nhận viết theo cú pháp Gherkin BDD (*Given-When-Then*); Definition of Done; Bảng ma trận truy vết (RTM). | 📄 [Xem File 3.4](./document/3.4_User_Stories_Va_Tieu_Chi_Chap_Nhan.md) |
-| **3.5** | **Đặc tả Tính năng Chi tiết (Feature Spec)** | Cây component React; State Machine; Đặc tả kỹ thuật chi tiết FS-01 (Scanner), FS-02 (AI Service FastAPI), FS-03 (Firestore Sync), FS-04 (Analytics Dashboard), FS-05 (Eco-Guide), FS-06 (Auth); Benchmark hiệu năng suy luận. | 📄 [Xem File 3.5](./document/3.5_Dac_Ta_Tinh_Nang_Feature_Specification.md) |
+| **3.5** | **Đặc tả Tính năng Chi tiết (Feature Spec)** | Cây component React, luồng suy luận, lịch sử, thống kê, cẩm nang và xác thực. | 📄 [Xem File 3.5](./document/3.5_Dac_Ta_Tinh_Nang_Feature_Specification.md) |
+| **3.6** | **Đánh giá mô hình** | Chuẩn bị tập kiểm thử, đo Top-1/Top-5 và độ trễ. | [Xem File 3.6](./document/3.6_Danh_Gia_Mo_Hinh.md) |
 
 ---
 
@@ -51,7 +52,7 @@ Toàn bộ tài liệu phân tích nghiệp vụ, kiến trúc phần mềm, câ
 │ TẦNG TRÌNH DIỄN (CLIENT TIER - React 18, Vite, CSS Modules)       │
 │ • Module Quét: Chuyển đổi Base64 Webcam -> Blob -> FormData      │
 │ • Module Trực quan: ResultCard hiển thị 3 mã màu & Chỉ dẫn dọn dẹp│
-│ • Module Cẩm nang: Bách khoa 22 loại rác, bộ lọc tab & Search bar │
+│ • Module Cẩm nang: Tra cứu 8 chủ đề, lọc và tìm kiếm             │
 │ • Module Thống kê: Dashboard tỷ lệ rác, CO2 giảm phát thải        │
 └──────────────────┬─────────────────────────────┬──────────────────┘
                    │                             │
@@ -61,21 +62,25 @@ Toàn bộ tài liệu phân tích nghiệp vụ, kiến trúc phần mềm, câ
 │ TẦNG ỨNG DỤNG & SUY LUẬN AI          │  │ TẦNG DỮ LIỆU ĐÁM MÂY    │
 │ (APPLICATION TIER - FastAPI/Uvicorn) │  │ (PERSISTENCE TIER)       │
 │ • OpenCV / Pillow Image Preprocess   │  │ • Firebase Authentication│
-│ • YOLOv8 Nano Inference Engine       │  │ • Cloud Firestore NoSQL │
-│ • 22 Classes Detection & Bounding Box│  │   - collection: users   │
-│ • 3 Categories Business Mapper       │  │   - collection: history │
+│ • YOLOv8s-cls Inference Engine       │  │ • Cloud Firestore NoSQL │
+│ • 10 lớp phân loại ảnh                │  │   - collection: users   │
+│ • 3 Categories Business Mapper       │  │   - users/{uid}/history │
 └──────────────────────────────────────┘  └─────────────────────────┘
 ```
 
 ---
 
-## 🧪 Phân Loại 22 Lớp Rác Chuẩn Mực (Taxonomy)
+## Checkpoint phân loại đang sử dụng
 
-| Nhóm Môi Trường | Mã Màu | Danh Sách Các Lớp Nhận Diện (YOLOv8 Classes) |
-| :--- | :---: | :--- |
-| **RÁC TÁI CHẾ (RECYCLABLE)** | `#22c55e` | `cardboard_box`, `can`, `plastic_bottle_cap`, `plastic_bottle`, `reuseable_paper` |
-| **RÁC SINH HOẠT (NON-RECYCLABLE)**| `#64748b` | `plastic_bag`, `scrap_paper`, `stick`, `plastic_cup`, `snack_bag`, `plastic_box`, `straw`, `plastic_cup_lid`, `scrap_plastic`, `cardboard_bowl`, `plastic_cultery` |
-| **RÁC NGUY HẠI (HAZARDOUS)** | `#ef4444` | `battery`, `chemical_spray_can`, `chemical_plastic_bottle`, `chemical_plastic_gallon`, `light_bulb`, `paint_bucket` |
+`backend/weights/best.pt` là mô hình phân loại toàn ảnh. API `POST /api/predict` trả nhãn Top-1, tên tiếng Việt, độ tin cậy dự đoán, nhóm xử lý và hướng dẫn. Với checkpoint mặc định, `detections[].box` là mảng rỗng.
+
+| Nhóm xử lý | Mã màu | Nhãn của checkpoint |
+| --- | --- | --- |
+| RECYCLABLE | `#22c55e` | `cardboard`, `glass`, `metal`, `paper`, `plastic` |
+| NON_RECYCLABLE | `#64748b` | `biological`, `clothes`, `shoes`, `trash` |
+| HAZARDOUS | `#ef4444` | `battery` |
+
+Xem [cách chuẩn bị dữ liệu và đo Top-1/Top-5, độ trễ](document/3.6_Danh_Gia_Mo_Hinh.md). mAP@0.5 theo IoU dùng cho checkpoint phát hiện vật thể. Checkpoint phân loại hiện tại được đánh giá bằng Top-1/Top-5.
 
 ---
 

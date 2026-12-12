@@ -441,7 +441,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
     const payload = {
       exported_at: new Date().toISOString(),
       exported_by: user?.email || "admin@ecosort.ai",
-      model: "YOLOv8n-10class",
+      model: "YOLOv8s-cls-10class",
       total_approved_samples: approved.length,
       samples: approved,
     };
@@ -1256,7 +1256,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                   {backendHealth.status === "online" ? "Đang hoạt động (Healthy)" : "Không kết nối được"}
                 </span>
               </div>
-              <div><strong>Độ trễ phản hồi:</strong> {backendHealth.latency} ms</div>
+              <div><strong>Độ trễ HTTP /api/health:</strong> {backendHealth.latency} ms</div>
               <div><strong>Số lớp mô hình đã nạp:</strong> {backendHealth.classesCount} lớp (YOLOv8)</div>
             </div>
             <div style={{ display: "flex", gap: "0.6rem", flexWrap: "wrap" }}>
