@@ -158,6 +158,26 @@ Chạy hai script trong môi trường thử nghiệm, không cung cấp credent
 
 ---
 
+## Demo với Firebase Emulator
+
+Chế độ Emulator mặc định tắt. Để demo lịch sử với project thử nghiệm, chạy từ thư mục gốc khi đã cài Firebase CLI và Java:
+
+```powershell
+firebase emulators:start --only 'auth,firestore' --project demo-ecosort-history --config firebase.history-emulator.json
+```
+
+Mở cửa sổ khác ở thư mục gốc. Khởi động FastAPI cục bộ theo hướng dẫn ở trên, rồi chạy:
+
+```powershell
+$env:VITE_USE_FIREBASE_EMULATORS = '1'
+$env:VITE_API_URL = 'http://127.0.0.1:8000/api'
+npm --prefix frontend run dev
+```
+
+Mở `http://127.0.0.1:5173`. Chế độ dev này dùng project `demo-ecosort-history`, Auth cổng `9099`, Firestore cổng `8080` và bỏ nạp các file `.env*`. Để quay lại cấu hình Firebase thông thường, xóa biến bằng `Remove-Item Env:VITE_USE_FIREBASE_EMULATORS` rồi khởi động lại Vite.
+
+---
+
 ## 👥 Tác Giả & Giấy Phép Bản Quyền (License)
 
 * **Nhóm phát triển:** EcoSort AI Development Team
