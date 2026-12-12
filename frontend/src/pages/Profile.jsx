@@ -9,15 +9,12 @@ import {
   doc,
   getDoc,
   setDoc,
-  collection,
-  query,
-  where,
-  getDocs,
 } from "firebase/firestore";
 import { auth, db } from "../firebase";
 import { logoutUser } from "../utils/authService";
 import { getUserRole, getRoleBadgeConfig } from "../utils/authRoles";
 import { getCurrentUserLocation } from "../api/locationAPI";
+import { getHistory } from "../services/historyService";
 import LocationManager from "../components/LocationManager";
 import {
   User,
@@ -57,6 +54,10 @@ function getEcoRankDetails(points) {
  * Trang Hồ Sơ Cá Nhân Sống Xanh (Light Eco Theme - Sạch đẹp, Đồng bộ Firestore & LocationManager)
  */
 export default function Profile({ user }) {
+  return <ProfilePage key={user?.uid ?? "guest"} user={user} />;
+}
+
+function ProfilePage({ user }) {
   const navigate = useNavigate();
   const role = getUserRole(user);
   const roleConfig = getRoleBadgeConfig(role);
@@ -87,20 +88,25 @@ export default function Profile({ user }) {
     ecoPoints: 0,
   });
 
+  const [historyStatus, setHistoryStatus] = useState(user ? "loading" : "ready");
+
   // Đổi mật khẩu
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
 
   // Tải hồ sơ + thống kê + vị trí
   useEffect(() => {
+    if (!user) return;
+    let active = true;
+
     async function loadProfile() {
-      if (!user) return;
+      setHistoryStatus("loading");
       setDisplayName(user.displayName || user.name || user.email?.split("@")[0] || "Thành viên");
 
       // 1. Đọc hồ sơ Firestore users/{uid}
       try {
         const snap = await getDoc(doc(db, "users", user.uid));
-        if (snap.exists()) {
+        if (active && snap.exists()) {
           const data = snap.data();
           if (data.displayName || data.name) setDisplayName(data.displayName || data.name);
           if (data.phoneNumber) setPhoneNumber(data.phoneNumber);
@@ -120,19 +126,19 @@ export default function Profile({ user }) {
         console.warn("Không thể đọc hồ sơ Firestore:", err);
       }
 
-      // 2. Tải lịch sử quét để tính thống kê
+      // 2. Dùng cùng nguồn lịch sử với trang Lịch sử và Thống kê.
+      if (!active) return;
       try {
-        const q = query(collection(db, "history"), where("userId", "==", user.uid));
-        const histSnap = await getDocs(q);
-        const docs = histSnap.docs.map((d) => d.data());
+        const records = await getHistory(user.uid);
+        if (!active) return;
         let recyclableCount = 0;
         let hazardousCount = 0;
         let scanPoints = 0;
-        docs.forEach((item) => {
-          if (item.wasteType === "RECYCLABLE") {
+        records.forEach((item) => {
+          if (item.type === "RECYCLABLE") {
             recyclableCount++;
             scanPoints += 10;
-          } else if (item.wasteType === "HAZARDOUS") {
+          } else if (item.type === "HAZARDOUS") {
             hazardousCount++;
             scanPoints += 15;
           } else {
@@ -141,36 +147,33 @@ export default function Profile({ user }) {
         });
         const bonus = parseInt(localStorage.getItem("ecosort_bonus_points") || "0", 10);
         setStats((prev) => ({
-          totalScans: docs.length,
+          totalScans: records.length,
           recyclableCount,
           hazardousCount,
           ecoPoints: Math.max(prev.ecoPoints, scanPoints + bonus),
         }));
-      } catch {
-        // Fallback local history
-        try {
-          const localHist = JSON.parse(localStorage.getItem("ecosort_user_history") || "[]");
-          const bonus = parseInt(localStorage.getItem("ecosort_bonus_points") || "0", 10);
-          setStats((prev) => ({
-            ...prev,
-            totalScans: localHist.length,
-            ecoPoints: Math.max(prev.ecoPoints, localHist.length * 10 + bonus),
-          }));
-        } catch {
-          // ignore
+        setHistoryStatus("ready");
+      } catch (error) {
+        if (active) {
+          console.warn("Không thể tải lịch sử quét:", error);
+          setHistoryStatus("error");
         }
       }
 
       // 3. Tải vị trí đã lưu từ Backend Location API
+      if (!active) return;
       try {
         const loc = await getCurrentUserLocation(user);
-        if (loc) setLocationData(loc);
+        if (active && loc) setLocationData(loc);
       } catch {
         // ignore if backend location not set
       }
     }
 
     loadProfile();
+    return () => {
+      active = false;
+    };
   }, [user]);
 
   const showNotice = (msg, isError = false) => {
@@ -508,6 +511,8 @@ export default function Profile({ user }) {
           </div>
         </div>
 
+        {historyStatus === "loading" && <p role="status">Đang tải lịch sử quét…</p>}
+        {historyStatus === "error" && <p role="alert">Không thể tải lịch sử quét cho hồ sơ.</p>}
         {/* 3 Thẻ thống kê nhanh + Thanh cấp bậc Eco-Rank */}
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: "1rem", marginTop: "1.5rem", paddingTop: "1.25rem", borderTop: "1px solid #f1f5f9" }}>
           <div style={{ padding: "0.9rem 1rem", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
@@ -516,7 +521,7 @@ export default function Profile({ user }) {
           </div>
           <div style={{ padding: "0.9rem 1rem", borderRadius: "12px", background: "#f8fafc", border: "1px solid #e2e8f0" }}>
             <div style={{ fontSize: "0.78rem", color: "#64748b", fontWeight: 600 }}>Lượt Phân Loại AI</div>
-            <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#0f172a" }}>{stats.totalScans} lần</div>
+            <div style={{ fontSize: "1.45rem", fontWeight: 800, color: "#0f172a" }}>{historyStatus === "ready" ? `${stats.totalScans} lần` : "—"}</div>
           </div>
           <div style={{ padding: "0.9rem 1rem", borderRadius: "12px", background: rankInfo.bg, border: "1px solid #e2e8f0" }}>
             <div style={{ display: "flex", justifyContent: "space-between", fontSize: "0.78rem", fontWeight: 700, color: rankInfo.color, marginBottom: "0.35rem" }}>
