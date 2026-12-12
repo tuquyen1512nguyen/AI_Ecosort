@@ -3,7 +3,7 @@ const { mkdir, writeFile } = require('node:fs/promises');
 const path = require('node:path');
 const { chromium } = require(process.env.ECOSORT_PLAYWRIGHT || 'playwright');
 
-const output = path.join(__dirname, 'artifacts');
+const output = process.env.ECOSORT_EVIDENCE_DIR || path.join(__dirname, 'artifacts');
 const screenshots = path.join(output, 'screenshots');
 const base = 'http://127.0.0.1:5173';
 const auth = 'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1';
@@ -84,6 +84,8 @@ async function main() {
     return url.hostname === '127.0.0.1' ? route.continue() : route.abort();
   });
   const page = await context.newPage();
+  // Profile history is under test. Keep the separate location API out of this run.
+  await page.route('**/api/users/me/location', (route) => route.abort());
   const video = page.video();
   page.setDefaultTimeout(15_000);
   let uidA;
@@ -144,7 +146,15 @@ async function main() {
       await page.getByRole('link', { name: 'Thống Kê', exact: true }).click();
       const afterSecond = await stats(page);
       assert.equal(afterSecond, afterFirst + 1);
-      return `Tổng lượt quét: ${baseline} → ${afterFirst} → ${afterSecond}. Cả hai lần quay lại Thống kê dùng liên kết trong ứng dụng, không tải lại trang.`;
+      await page.goto(`${base}/history`);
+      await page.getByRole('button', { name: `Tất Cả (${afterSecond})`, exact: true }).waitFor();
+      const historyCount = await page.locator('.history-item-card').count();
+      assert.equal(historyCount, afterSecond);
+
+      await page.goto(`${base}/profile`);
+      const profileCount = page.getByText(`${afterSecond} lần`, { exact: true });
+      await profileCount.waitFor();
+      return `Tổng lượt quét: ${baseline} → ${afterFirst} → ${afterSecond}. Lịch sử: ${historyCount}; Hồ sơ: ${await profileCount.innerText()}.`;
     });
     await step('d', async () => {
       await logout(page);
@@ -167,7 +177,9 @@ async function main() {
       }, uidA);
       assert.equal(cross.email, accounts.b);
       assert.equal(cross.code, 'permission-denied', JSON.stringify(cross));
-      return `Lịch sử giao diện của B trống. SDK đọc users/${uidA}/history bằng phiên B trả ${cross.code}: ${cross.message}`;
+      await page.goto(`${base}/profile`);
+      await page.getByText('0 lần', { exact: true }).waitFor();
+      return `Lịch sử của B trống, Hồ sơ hiển thị 0 lượt. SDK đọc users/${uidA}/history bằng phiên B trả ${cross.code}: ${cross.message}`;
     });
     await step('e', async () => {
       await logout(page);
