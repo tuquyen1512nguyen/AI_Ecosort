@@ -234,3 +234,11 @@ Script lưu năm ảnh, `results.json` và video trong `evidence/part1/artifacts
 - **Đạt ở lần 1:** Đã khai báo dependency backend, cài trong virtualenv sạch, chạy E2E 6/6 và vị trí 9/9. Thay đổi lần 2 chỉ sửa manifest frontend; hai script backend chưa được chạy lại trên SHA lần 2.
 - **Đạt:** README có lệnh chạy và evidence giữ cả lần thất bại lẫn lần chạy lại.
 - **Còn thiếu:** Chạy lại trên commit nộp cuối cùng. Cảnh báo npm audit và chunk lớn được ghi nhận trong log trên.
+
+## Kiểm tra tích hợp sau PR #17
+
+- SHA kiểm thử mã nguồn `dfe4230ce36075c818aefebc1b97cdcf2282c6ce` tại `origin/main`. Chạy ngày 12/12/2026, 17:12–17:23 (UTC+7) từ clone sạch và venv Python mới.
+- `npm --prefix frontend ci` và `npm --prefix frontend run build` đều exit 0. Build mặc định giữ cấu hình Firebase và không có cấu hình Emulator loopback.
+- Backend E2E 6/6, vị trí 9/9, rules 45/45, Playwright Phần 1 5/5, hồ sơ/vị trí/Admin 3/3, báo sai 6/6 và luồng tích hợp 5/5 mốc. Tất cả script kiểm thử exit 0. Các ca trình duyệt dùng Emulator.
+- SHA trên dùng để xác định mã nguồn đã kiểm thử. Commit bàn giao sau SHA này, nếu được duyệt, chỉ thêm hoặc cập nhật tệp trong `evidence/`.
+- Lệnh, giờ, exit code và cảnh báo nằm trong [evidence tích hợp](../part6-integration/README.md). Các lần chạy trước trong file này được giữ nguyên.
