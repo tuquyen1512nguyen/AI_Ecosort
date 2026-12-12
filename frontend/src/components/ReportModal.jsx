@@ -1,7 +1,7 @@
 /**
  * ReportModal Component
  * Allows users to report AI misclassifications or suggest correct waste categories.
- * Feedback is stored in the Cloud Firestore "reports" collection to assist in retraining YOLOv8.
+ * Feedback is stored in the Cloud Firestore "misclassifications" collection to assist in retraining YOLOv8.
  */
 
 import { useState } from "react";
@@ -17,7 +17,7 @@ import {
   Loader2
 } from "lucide-react";
 
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 
 /**
  * Danh mục các loại rác thường gặp gợi ý cho người dùng khi báo cáo.
@@ -50,41 +50,43 @@ export default function ReportModal({ isOpen, onClose, currentResult, imagePrevi
   const [note, setNote] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [error, setError] = useState("");
 
   if (!isOpen) return null;
 
+  const close = () => {
+    setError("");
+    setSubmitted(false);
+    onClose();
+  };
+
+  const firebaseUid = auth.currentUser?.uid;
+  const canReport = Boolean(firebaseUid && firebaseUid === user?.uid);
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!canReport || submitting) return;
+    setError("");
     setSubmitting(true);
 
     try {
-      // Ghi nhận phản hồi vào Firestore collection 'reports'
-      await addDoc(collection(db, "reports"), {
-        uid: user?.uid || "guest",
-        email: user?.email || "guest",
-        aiDetectedClass: currentResult?.class || "Unknown",
-        aiDetectedType: currentResult?.type || "Unknown",
-        aiConfidence: currentResult?.confidence || 0,
+      const confidence = Number(currentResult?.confidence);
+      await addDoc(collection(db, "misclassifications"), {
+        reporterUid: firebaseUid,
+        predictedClass: currentResult?.class || "Unknown",
+        predictedType: currentResult?.type || "Unknown",
+        confidence: Number.isFinite(confidence) ? Math.min(100, Math.max(0, confidence)) : 0,
         reason,
-        userSuggestedClass: correctClass || "Chưa nêu",
-        userSuggestedCategory: correctCategory,
-        note: note.trim(),
-        createdAt: serverTimestamp(),
+        suggestedClass: correctClass || "Chưa nêu",
+        suggestedCategory: correctCategory,
+        userNote: note.trim(),
+        serverTimestamp: serverTimestamp(),
+        status: "PENDING",
       });
-
+      setNote("");
       setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        onClose();
-      }, 2000);
     } catch (err) {
-      console.error("Report error:", err);
-      alert("Đã lưu báo cáo phản hồi của bạn vào hệ thống.");
-      setSubmitted(true);
-      setTimeout(() => {
-        setSubmitted(false);
-        onClose();
-      }, 2000);
+      setError(err.code ? `${err.code}: ${err.message}` : err.message);
     } finally {
       setSubmitting(false);
     }
@@ -98,7 +100,7 @@ export default function ReportModal({ isOpen, onClose, currentResult, imagePrevi
             <AlertTriangle size={20} color="#f59e0b" />
             <h4>Báo Cáo Nhận Diện AI Chưa Đúng</h4>
           </div>
-          <button type="button" className="btn-close-modal" onClick={onClose}>
+          <button type="button" className="btn-close-modal" onClick={close} disabled={submitting}>
             <X size={18} />
           </button>
         </div>
@@ -112,6 +114,7 @@ export default function ReportModal({ isOpen, onClose, currentResult, imagePrevi
             <p style={{ color: "var(--text-muted)", fontSize: "14px", marginTop: "6px" }}>
               Dữ liệu phản hồi này sẽ giúp chúng tôi tinh chỉnh mô hình YOLOv8 chuẩn xác hơn.
             </p>
+            <button type="button" className="secondary-btn" onClick={close}>Đóng</button>
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="modern-form">
@@ -179,16 +182,20 @@ export default function ReportModal({ isOpen, onClose, currentResult, imagePrevi
               <input
                 type="text"
                 placeholder="Ví dụ: Chai dính nhiều dầu mỡ dơ bẩn..."
+                maxLength={2000}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
             </div>
 
+            {!canReport && <p role="alert">Đăng nhập bằng Firebase để gửi báo cáo.</p>}
+            {error && <p role="alert">{error}</p>}
+
             <div className="edit-form-actions mt-4">
-              <button type="button" className="secondary-btn" onClick={onClose} disabled={submitting}>
+              <button type="button" className="secondary-btn" onClick={close} disabled={submitting}>
                 Hủy Bỏ
               </button>
-              <button type="submit" className="primary-btn" disabled={submitting}>
+              <button type="submit" className="primary-btn" disabled={submitting || !canReport}>
                 {submitting ? (
                   <>
                     <Loader2 size={16} className="spin-slow" />
@@ -197,7 +204,7 @@ export default function ReportModal({ isOpen, onClose, currentResult, imagePrevi
                 ) : (
                   <>
                     <Send size={16} />
-                    <span>Gửi Báo Cáo (+5 pts)</span>
+                    <span>Gửi Báo Cáo</span>
                   </>
                 )}
               </button>
