@@ -3,9 +3,9 @@
 // Kết nối Backend FastAPI (/api/users/me/location), Firestore & Geolocation
 // ============================================================================
 
-import { doc, getDoc, setDoc } from "firebase/firestore";
+import { doc, getDoc, updateDoc } from "firebase/firestore";
 import { auth, db, isFirebaseConfigured } from "../firebase";
-import { getLocalSessionUser } from "../utils/authService";
+import { ensureFirebaseProfile, getLocalSessionUser } from "../utils/authService";
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || "http://127.0.0.1:8000/api";
 
@@ -331,6 +331,10 @@ export async function updateUserLocation(user, { latitude, longitude, address, s
   };
 
   const headers = await buildAuthHeaders(user);
+  if (isFirebaseConfigured && auth.currentUser?.uid === user.uid) {
+    await ensureFirebaseProfile(auth.currentUser);
+  }
+
   const response = await fetch(`${API_BASE_URL}/users/me/location`, {
     method: "PUT",
     headers,
@@ -358,7 +362,7 @@ export async function updateUserLocation(user, { latitude, longitude, address, s
   // Đồng bộ merge vào Firestore users/{uid} nếu đăng nhập Firebase
   if (isFirebaseConfigured && auth.currentUser && auth.currentUser.uid === user.uid) {
     try {
-      await setDoc(
+      await updateDoc(
         doc(db, "users", user.uid),
         {
           latitude: savedData.latitude,
@@ -366,8 +370,7 @@ export async function updateUserLocation(user, { latitude, longitude, address, s
           address: savedData.address,
           location_source: savedData.source,
           location_updated_at: savedData.location_updated_at,
-        },
-        { merge: true }
+        }
       );
     } catch (fbErr) {
       console.warn("Đã lưu vị trí trên Backend, đồng bộ Firestore gặp sự cố:", fbErr);
@@ -384,6 +387,10 @@ export async function deleteUserLocation(user) {
   if (!user?.uid) return;
 
   const headers = await buildAuthHeaders(user);
+  if (isFirebaseConfigured && auth.currentUser?.uid === user.uid) {
+    await ensureFirebaseProfile(auth.currentUser);
+  }
+
   const response = await fetch(`${API_BASE_URL}/users/me/location`, {
     method: "DELETE",
     headers,
@@ -395,15 +402,14 @@ export async function deleteUserLocation(user) {
 
   if (isFirebaseConfigured && auth.currentUser && auth.currentUser.uid === user.uid) {
     try {
-      await setDoc(
+      await updateDoc(
         doc(db, "users", user.uid),
         {
           latitude: null,
           longitude: null,
           location_source: null,
           location_updated_at: null,
-        },
-        { merge: true }
+        }
       );
     } catch {
       // bỏ qua nếu Firestore offline
