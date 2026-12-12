@@ -42,3 +42,36 @@ e PASS: Chưa có số liệu theo schema mới.
 - Khóa bằng Firestore chỉ có hiệu lực ở rules dùng trạng thái đó. Firebase Auth và API backend chưa bị khóa theo trường này. API vị trí vẫn tin danh tính client ở chế độ local. Đồng bộ email trong `location_service.py` để lại cho lượt riêng.
 - Phạm vi luồng báo sai tiếp theo yêu cầu tài khoản Firebase, giữ báo cáo cũ, bỏ nút xóa có chủ đích và lưu ý báo cáo thiếu `serverTimestamp` có thể không hiện. Vai trò Admin trong luồng mới phải dựa vào hồ sơ Firebase đã xác thực.
 - EcoPoints tính ở trình duyệt chưa phải số dư đã xác minh. Dữ liệu lịch sử cũ ở collection cấp gốc được giữ nguyên.
+
+## Nhánh 2 — Bảo vệ hồ sơ và quyền Admin
+
+- Nhánh thử nghiệm `codex/harden-user-rules`, SHA nền `d8fd98c7b67db4110e485cb55103fd771547c4e6`. Các lệnh chạy trong clone riêng trên bản sửa chưa commit. Cả `a2ffdb2` và `ce89c59` trả exit 0 khi kiểm tra tổ tiên của `origin/main`.
+- Playwright bắt đầu lúc 16:05:29 ngày 12/12/2026 (UTC+7). Windows, Node v22.15.0, npm 10.9.2, Python 3.10.11. Backend dùng venv kiểm thử của lượt trước và source trong clone mới.
+- `firebase.history-emulator.json` trỏ đến `firestore.rules` của nhánh. SHA-256 của rules là `EBB4632B9063FE0256AB8E0795044D0807F64B84B496CC406459F2E42C68A752`. Emulator nạp và biên dịch rules thành công. Các dòng `PERMISSION_DENIED` trong ca phủ định là kết quả dự kiến.
+
+| Lệnh hoặc bước kiểm tra | Exit code | Kết quả |
+| --- | ---: | --- |
+| `npm ci` trong `frontend/` | 0 | Đạt. npm báo `12 vulnerabilities (1 low, 2 moderate, 8 high, 1 critical)`. |
+| `npm run build` trong `frontend/` | 0 | Đạt. Vite báo `Some chunks are larger than 500 kB after minification`. |
+| `firebase emulators:start --only 'auth,firestore' --project demo-ecosort-history --config firebase.history-emulator.json` | — | Sẵn sàng trên localhost. Dịch vụ giữ mở trong khi kiểm thử. |
+| `node --test frontend/tests/history.rules.test.mjs frontend/tests/user-and-report.rules.test.mjs` với `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` | 0 | 37/37, trượt 0. Hồ sơ 21, báo sai 12, lịch sử 4. Context đăng nhập có token email. |
+| Seed quyền Admin bằng Firebase Admin SDK trên Auth/Firestore Emulator | 0 | Hồ sơ Admin có `role: admin` và trạng thái cũ `Hoạt động`. |
+| `node evidence/part4-fixes/verify-user-rules.cjs` | 0 | 3/3. Đăng ký với email có chữ hoa, đăng nhập lại và lưu hồ sơ; lưu/xóa vị trí lần đầu; Admin đổi quyền, khóa/mở khóa tài khoản khác, và bị từ chối khi tự hạ quyền. |
+| `node evidence/part1/verify-browser.cjs` | 0 | 5/5. Lượt quét còn sau tải lại; tổng ở Lịch sử, Thống kê và Hồ sơ cùng là 2; B bị từ chối đọc lịch sử A; Admin thấy thông báo chưa có số liệu theo schema mới. |
+| `python -X utf8 backend/test_backend_e2e.py` | 0 | 6/6. |
+| `python -X utf8 backend/tests/test_location_api.py` | 0 | 9/9. SDK cảnh báo về hỗ trợ Python 3.10. |
+
+Playwright dùng Vite với `VITE_USE_FIREBASE_EMULATORS=1` và `VITE_API_URL=http://127.0.0.1:8000/api`. Backend chạy với checkpoint trong clone và kết nối Auth/Firestore Emulator qua Admin SDK. Báo cáo và ảnh Phần 1 giữ nguyên. Ca báo sai kiểm tra ở lớp rules, giao diện và xuất JSON thuộc nhánh tiếp theo.
+
+Ghi nhận cho Phần 5: PR #15 đã merge, giữ SHA, review **NHÓM BỔ SUNG**. Hồ sơ gộp `NON_RECYCLABLE` và `UNKNOWN` trong cách tính điểm, còn Thống kê đếm `NON_RECYCLABLE` riêng. Tổng lượt khớp, số theo loại có thể khác khi có `UNKNOWN`.
+
+### Kiểm tra bổ sung trước commit (12/12/2026, UTC+7)
+
+- 16:23, chạy lại lệnh rules ở bảng trên trên cùng SHA nền và cùng file rules. **40/40**, exit 0 (23 hồ sơ, 13 báo sai, 4 lịch sử). Ba ca thêm xác nhận hồ sơ cũ thiếu `createdAt`, `ecoPoints`, `status`; tài khoản có phiên Auth nhưng thiếu document hồ sơ; và payload duyệt cũ dùng `reviewedBy`. Hai lần ghi APPROVED/REJECTED đều trả `permission-denied`, bản ghi vẫn PENDING.
+- Chạy lại `node evidence/part4-fixes/verify-user-rules.cjs`, **3/3**, exit 0. Test xóa document bằng quyền seed Emulator trước khi bấm Lưu hồ sơ và trước khi bấm Lưu vị trí để kiểm tra khôi phục từ phiên Firebase Auth đã tồn tại.
+- Chạy kiểm tra chẩn đoán Playwright riêng trên Admin với báo cáo seed. Lần đầu exit 1: `locator.click: Timeout 15000ms exceeded.` vì script dùng sai tab. Sau khi đổi sang tab Kiểm Duyệt AI, exit 0, 4/4 ca kiểm tra, trong đó ca chẩn đoán tái hiện lỗi: nút Duyệt, Từ chối và Xóa đều hiện thông báo thành công trong khi Firestore giữ bản ghi ở PENDING. Kết quả này xác nhận lỗi giao diện, chưa xác nhận chức năng báo sai hoạt động.
+- Chỉ publish Console sau khi nhánh 2 và nhánh 3 đều merge, và sau khi Playwright cho luồng báo sai chạy đạt trên bản tích hợp với Emulator.
+
+### Kiểm tra bổ sung trước khi tạo ba commit
+
+Ngày 12/12/2026, lúc 16:43 (UTC+7), chạy lại bộ rules trên Auth/Firestore Emulator. Exit 0, 45/45 ca đạt (28 hồ sơ, 13 báo sai, 4 lịch sử). Năm ca bổ sung nhận permission-denied như dự kiến: owner sửa uid, createdAt hoặc ecoPoints; Admin đặt role hoặc status ngoài danh sách cho phép.
