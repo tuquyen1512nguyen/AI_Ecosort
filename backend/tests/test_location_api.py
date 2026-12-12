@@ -26,9 +26,26 @@ from api.location import read_my_location, update_my_location, delete_my_locatio
 
 async def run_all_tests():
     orig_file = location_service.LOCATIONS_FILE
+    orig_local_fallback = os.environ.get("ALLOW_LOCAL_AUTH_FALLBACK")
     with tempfile.TemporaryDirectory() as tmpdir:
         location_service.LOCATIONS_FILE = os.path.join(tmpdir, "test_locations.json")
         try:
+            # 0. Khi ALLOW_LOCAL_AUTH_FALLBACK tắt (mặc định) -> chặn giả mạo X-Auth-Mode: local bằng 401
+            os.environ["ALLOW_LOCAL_AUTH_FALLBACK"] = "false"
+            try:
+                await get_authenticated_user(
+                    authorization=None,
+                    x_auth_mode="local",
+                    x_user_uid="usr_green_citizen_01",
+                    x_user_email="hoangnam.eco@gmail.com",
+                )
+                assert False, "Expected 401 when ALLOW_LOCAL_AUTH_FALLBACK is false"
+            except HTTPException as exc:
+                assert exc.status_code == 401
+
+            # Bật ALLOW_LOCAL_AUTH_FALLBACK=true cho các ca kiểm thử môi trường dev/test
+            os.environ["ALLOW_LOCAL_AUTH_FALLBACK"] = "true"
+
             # 1. Chưa đăng nhập -> 401
             try:
                 await get_authenticated_user(None, None, None, None)
@@ -122,9 +139,13 @@ async def run_all_tests():
             res_after = await read_my_location(current_user=user_a)
             assert res_after["has_location"] is False
 
-            print("ALL 9 USER LOCATION API TESTS PASSED!")
+            print("ALL 10 USER LOCATION API TESTS PASSED!")
         finally:
             location_service.LOCATIONS_FILE = orig_file
+            if orig_local_fallback is None:
+                os.environ.pop("ALLOW_LOCAL_AUTH_FALLBACK", None)
+            else:
+                os.environ["ALLOW_LOCAL_AUTH_FALLBACK"] = orig_local_fallback
 
 
 if __name__ == "__main__":

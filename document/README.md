@@ -14,6 +14,8 @@ Hồ sơ tài liệu kỹ thuật này được thiết kế và biên soạn th
 | **3.3** | **Phân tích Yêu cầu Kỹ thuật Hệ thống** | Sơ đồ luồng dữ liệu DFD Cấp 0 & Cấp 1; Sơ đồ tuần tự UML (Sequence Diagram); Kiến trúc 3 tầng phân tách (ReactJS - FastAPI - Firebase); Phân tích đánh đổi kỹ thuật (phân loại ảnh và phát hiện vật thể); Từ điển dữ liệu (Data Dictionary); Đặc tả API REST. | [Xem Tài liệu 3.3](./3.3_Phan_Tich_Yeu_Cau.md) |
 | **3.4** | **User Stories & Tiêu chí Chấp nhận** | Khung chuẩn mực Agile Scrum & INVEST; Cấu trúc 6 Epics lớn; 13 User Stories chi tiết viết theo cú pháp Gherkin BDD (*Given - When - Then*); Định nghĩa Hoàn thành (DoD); Ma trận truy vết yêu cầu (Requirements Traceability Matrix - RTM). | [Xem Tài liệu 3.4](./3.4_User_Stories_Va_Tieu_Chi_Chap_Nhan.md) |
 | **3.5** | **Đặc tả Tính năng Chi tiết (Feature Specification)** | Kiến trúc Component Frontend; Máy trạng thái (State Machine); Đặc tả kỹ thuật FS-01 (Scanner/Webcam), FS-02 (AI Service & OpenCV), FS-03 (Firestore Sync), FS-04 (Analytics & Eco-points), FS-05 (Eco-Guide), FS-06 (Auth); Benchmark hiệu năng suy luận. | [Xem Tài liệu 3.5](./3.5_Dac_Ta_Tinh_Nang_Feature_Specification.md) |
+| **3.6** | **Đánh giá Mô hình AI (Model Evaluation)** | Quy trình chuẩn bị tập test 10 lớp, đo Top-1/Top-5 Accuracy, Inference Latency và HTTP Latency bằng `backend/evaluate_checkpoint.py`. | [Xem Tài liệu 3.6](./3.6_Danh_Gia_Mo_Hinh.md) |
+| **4.0** | **Minh chứng Sử dụng AI & Prompt Engineering** | Lựa chọn công cụ Generative AI theo SDLC, nhật ký cải tiến 7 Prompt thực tế (v1 → phản biện → v2 → kiểm chứng) và nguyên tắc AI có trách nhiệm. | [Xem Tài liệu 4.0](./4.0_Minh_Chung_Su_Dung_AI_Va_Prompt.md) |
 
 ---
 

@@ -1,0 +1,26 @@
+{
+  "mode": "accuracy",
+  "local_checkpoint": "D:\\Chuy\u00ean \u0111\u1ec1 4\\eco\\AI_Ecosort\\backend\\weights\\best.pt",
+  "local_checkpoint_sha256": "adf7010c6b3eddcf9aa4d67db26d421351bb96f6acfc695a0bf38a37bf9697eb",
+  "client_platform": "Windows-11-10.0.26300-SP0",
+  "client_cpu": "Intel64 Family 6 Model 154 Stepping 4, GenuineIntel",
+  "test_dir": "D:\\Chuy\u00ean \u0111\u1ec1 4\\eco\\AI_Ecosort\\dataset-classification\\test",
+  "device": "cpu",
+  "images": 300,
+  "images_per_class": {
+    "battery": 30,
+    "biological": 30,
+    "cardboard": 30,
+    "clothes": 30,
+    "glass": 30,
+    "metal": 30,
+    "paper": 30,
+    "plastic": 30,
+    "shoes": 30,
+    "trash": 30
+  },
+  "top1_correct": 295,
+  "top5_correct": 299,
+  "top1_percent": 98.33333333333333,
+  "top5_percent": 99.66666666666667
+}

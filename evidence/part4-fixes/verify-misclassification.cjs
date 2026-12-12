@@ -99,7 +99,7 @@ async function main() {
       const form = await reportForm(page);
       expectedConfidence = Number((await page.locator('.confidence-pill span').textContent()).split('%')[0]);
       await form.locator('select').nth(0).selectOption('wrong_category');
-      await form.locator('select').nth(1).selectOption({ label: 'Thùng bìa carton / Giấy báo' });
+      await form.locator('select').nth(1).selectOption({ label: 'Bìa / Thùng Carton' });
       await form.getByRole('button', { name: 'Sinh Hoạt' }).click();
       await form.getByPlaceholder(/Ví dụ/).fill(note);
       assert.equal(await form.getByPlaceholder(/Ví dụ/).getAttribute('maxlength'), '2000');

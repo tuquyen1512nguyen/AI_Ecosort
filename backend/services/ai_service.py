@@ -7,6 +7,9 @@ os.environ["YOLO_CONFIG_DIR"] = os.path.join(settings.BASE_DIR, ".ultralytics")
 os.environ["YOLO_OFFLINE"] = "True"
 os.environ["YOLO_VERBOSE"] = "False"
 
+# Giới hạn dung lượng tệp ảnh tải lên tối đa (10 MB)
+MAX_IMAGE_BYTES = 10 * 1024 * 1024
+
 # Biến toàn cục lưu trữ mô hình YOLOv8 đã tải
 _model = None
 
@@ -83,6 +86,8 @@ async def predict_waste_image(upload_file, conf_threshold: float = None):
     content = await upload_file.read()
     if not content or len(content) == 0:
         raise ValueError("Tệp ảnh tải lên trống hoặc không có nội dung hợp lệ.")
+    if len(content) > MAX_IMAGE_BYTES:
+        raise ValueError("Kích thước ảnh vượt quá giới hạn tối đa 10 MB.")
 
     model = get_model()
     if model is None:
@@ -135,19 +140,20 @@ async def predict_waste_image(upload_file, conf_threshold: float = None):
             top1_id = int(result.probs.top1)
             conf_val = result.probs.top1conf
             conf = float(conf_val.item() if hasattr(conf_val, 'item') else conf_val) * 100
-            cls_name = model.names.get(top1_id, f"class_{top1_id}")
-            waste_type, color, guide = classify_waste_type(cls_name)
-            vn_name = settings.VIETNAMESE_NAMES.get(cls_name, cls_name)
+            if conf >= conf_threshold * 100:
+                cls_name = model.names.get(top1_id, f"class_{top1_id}")
+                waste_type, color, guide = classify_waste_type(cls_name)
+                vn_name = settings.VIETNAMESE_NAMES.get(cls_name, cls_name)
 
-            detections.append({
-                "class": cls_name,
-                "vietnamese_name": vn_name,
-                "type": waste_type,
-                "confidence": round(conf, 2),
-                "color": color,
-                "guide": guide,
-                "box": []
-            })
+                detections.append({
+                    "class": cls_name,
+                    "vietnamese_name": vn_name,
+                    "type": waste_type,
+                    "confidence": round(conf, 2),
+                    "color": color,
+                    "guide": guide,
+                    "box": []
+                })
 
     if not detections:
         return {
@@ -173,4 +179,4 @@ async def predict_waste_image(upload_file, conf_threshold: float = None):
         "vietnamese_name": primary["vietnamese_name"],
         "total_detected": len(detections),
         "detections": detections
-    }
+    }

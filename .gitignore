@@ -13,6 +13,7 @@ __pycache__/
 *.so
 
 # Uploads & Temp files
+dataset-classification/
 backend/uploads/*
 !backend/uploads/.gitkeep
 uploads/*
