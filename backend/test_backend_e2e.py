@@ -113,15 +113,40 @@ def test_05_predict_invalid_file_extension():
     assert response.status_code == 400
     print("\n[TEST 5 PASSED] Backend chặn đúng tệp không hợp lệ với mã lỗi 400.")
 
-def test_06_auth_endpoint_and_removed_history_route():
-    """Kiểm tra tài khoản và xác nhận route lịch sử cũ đã được gỡ."""
+def test_06_removed_demo_and_legacy_routes():
+    """Xác nhận các route demo không xác thực (/api/me, /api/profile) và route lịch sử cũ đã được gỡ."""
     res_me = client.get("/api/me")
-    assert res_me.status_code == 200
-    assert res_me.json()["status"] == "success"
+    assert res_me.status_code == 404
+
+    res_profile = client.put("/api/profile", json={"uid": "demo", "email": "demo@example.com"})
+    assert res_profile.status_code == 404
 
     res_hist = client.get("/api/history?user_id=demo-user-123")
     assert res_hist.status_code == 404
-    print("\n[TEST 6 PASSED] /api/me hoạt động và route lịch sử cũ đã được gỡ.")
+    print("\n[TEST 6 PASSED] Các route demo (/api/me, /api/profile) và /api/history đã được gỡ.")
+
+def test_07_predict_confidence_threshold_filtering():
+    """Kiểm thử ngưỡng tin cậy conf_threshold: ảnh trơn với ngưỡng 0.95 phải trả về UNKNOWN thay vì đoán bừa."""
+    img_bytes = create_synthetic_image_bytes(256, 256, color=(128, 128, 128))
+    files = {"file": ("blank_sample.jpg", img_bytes, "image/jpeg")}
+
+    response = client.post("/api/predict?confidence=0.95", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert data["type"] == "UNKNOWN", f"Kỳ vọng UNKNOWN nhưng nhận: {data}"
+    assert data["total_detected"] == 0
+    assert data["detections"] == []
+    print("\n[TEST 7 PASSED] Bộ lọc conf_threshold hoạt động đúng: ảnh độ tin cậy thấp trả về UNKNOWN.")
+
+def test_08_predict_rejects_oversized_image():
+    """Kiểm thử chặn tệp ảnh vượt quá giới hạn dung lượng tối đa 10 MB."""
+    oversized_bytes = b"\xff\xd8\xff" + (b"\x00" * (10 * 1024 * 1024 + 1024))
+    files = {"file": ("huge_image.jpg", oversized_bytes, "image/jpeg")}
+
+    response = client.post("/api/predict", files=files)
+    assert response.status_code == 400
+    assert "10 MB" in response.json().get("detail", "")
+    print("\n[TEST 8 PASSED] Backend chặn đúng tệp ảnh vượt quá 10 MB với mã lỗi 400.")
 
 if __name__ == "__main__":
     print("=" * 70)
@@ -132,7 +157,9 @@ if __name__ == "__main__":
     test_03_classify_waste_type_mapping()
     test_04_predict_valid_image()
     test_05_predict_invalid_file_extension()
-    test_06_auth_endpoint_and_removed_history_route()
+    test_06_removed_demo_and_legacy_routes()
+    test_07_predict_confidence_threshold_filtering()
+    test_08_predict_rejects_oversized_image()
     print("\n" + "=" * 70)
-    print("🎉 TẤT CẢ 6 BÀI KIỂM THỬ ĐÃ VƯỢT QUA 100%! HỆ THỐNG HOẠT ĐỘNG HOÀN HẢO!")
+    print("🎉 TẤT CẢ 8 BÀI KIỂM THỬ ĐÃ VƯỢT QUA 100%! HỆ THỐNG HOẠT ĐỘNG HOÀN HẢO!")
     print("=" * 70)

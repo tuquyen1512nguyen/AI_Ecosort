@@ -15,7 +15,7 @@
 
 **EcoSort AI** là nền tảng ứng dụng thông minh giải quyết bài toán cốt lõi của cuộc khủng hoảng môi trường đô thị: **Phân loại rác thải tại nguồn**. Nhằm đáp ứng các quy định nghiêm ngặt của Luật Bảo vệ Môi trường và tháo gỡ khó khăn nhận thức của người dân trước ma trận bao bì phức tạp, hệ thống mang đến trải nghiệm phân loại rác tức thời:
 
-* **Phân loại ảnh rác:** Checkpoint mặc định **YOLOv8s-cls** nhận một ảnh và trả về nhãn Top-1 trong 10 lớp. Chỉ số Top-1/Top-5 trên tập kiểm thử và độ trễ hiện chưa đo.
+* **Phân loại ảnh rác:** Checkpoint mặc định **YOLOv8s-cls** (`backend/weights/best.pt`, SHA-256 `adf7010c...7eb`) nhận một ảnh và trả về nhãn Top-1 trong 10 lớp. Kết quả đo thực nghiệm trên CPU (`Intel Core i5-1235U`): **Top-1: 98.33%** (295/300), **Top-5: 99.67%** (299/300), độ trễ suy luận thuần **Median 27.22 ms / P95 39.93 ms**, độ trễ HTTP `/api/predict` **Median 46.16 ms / P95 66.42 ms** (xem minh chứng tại [`evidence/part7-model-eval/`](./evidence/part7-model-eval/) và [`document/3.6_Danh_Gia_Mo_Hinh.md`](./document/3.6_Danh_Gia_Mo_Hinh.md)).
 * **Định chuẩn 3 Nhóm Rác Môi trường:** Tự động quy đổi và gắn mã màu nhận diện trực quan:
   * 🟢 **Rác Tái Chế (Recyclable - `#22c55e`):** Chai nhựa, lon kim loại, thùng carton, nắp chai, giấy tái chế.
   * ⚪ **Rác Không Tái Chế / Sinh Hoạt (Non-Recyclable - `#64748b`):** Túi nilon, hộp xốp, que gỗ, ống hút, vỏ bánh kẹo, đồ dùng một lần.
@@ -38,6 +38,7 @@ Toàn bộ tài liệu phân tích nghiệp vụ, kiến trúc phần mềm, câ
 | **3.4** | **User Stories & Tiêu chí Chấp nhận** | Khung chuẩn mực Agile Scrum; 6 Epics; 13 User Stories hoàn chỉnh; Tiêu chí chấp nhận viết theo cú pháp Gherkin BDD (*Given-When-Then*); Definition of Done; Bảng ma trận truy vết (RTM). | 📄 [Xem File 3.4](./document/3.4_User_Stories_Va_Tieu_Chi_Chap_Nhan.md) |
 | **3.5** | **Đặc tả Tính năng Chi tiết (Feature Spec)** | Cây component React, luồng suy luận, lịch sử, thống kê, cẩm nang và xác thực. | 📄 [Xem File 3.5](./document/3.5_Dac_Ta_Tinh_Nang_Feature_Specification.md) |
 | **3.6** | **Đánh giá mô hình** | Chuẩn bị tập kiểm thử, đo Top-1/Top-5 và độ trễ. | [Xem File 3.6](./document/3.6_Danh_Gia_Mo_Hinh.md) |
+| **4.0** | **Minh chứng sử dụng AI & Prompt Engineering** | Bảng chọn công cụ GenAI theo SDLC, nhật ký cải tiến 7 Prompt thực tế (v1 → v2 → Kiểm chứng) và nguyên tắc AI có trách nhiệm. | 📄 [Xem File 4.0](./document/4.0_Minh_Chung_Su_Dung_AI_Va_Prompt.md) |
 
 ---
 

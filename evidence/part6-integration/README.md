@@ -47,4 +47,4 @@
 
 Auth/Firestore đều báo sẵn sàng trên cổng của phiên mới. Lỗi từ chối trong các ca âm là kết quả dự kiến. Hồi quy Phần 1 ghi `permission-denied: false for 'list' @ L58`. Hai lần kiểm duyệt sau khi thu hồi quyền đều hiện `Không thể cập nhật báo cáo: permission-denied`. Không có ca kiểm thử thất bại trong lần tích hợp này.
 
-Xem [kế hoạch publish và rollback](publish-rules.md) trước khi thao tác Console.
+Xem [kế hoạch publish và rollback](publish-rules.md) trước khi thao tác Console, và [kết quả smoke test trên Firebase thật](production-smoke-test.md) sau khi publish.

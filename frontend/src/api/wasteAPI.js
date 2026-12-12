@@ -14,7 +14,17 @@ export async function predictWasteImage(imageFile) {
     const formData = new FormData();
     formData.append("file", imageFile);
 
-    const response = await fetch(`${API_BASE_URL}/predict`, {
+    const rawThreshold =
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("ecosort_conf_threshold") || ""
+        : "";
+    const savedThreshold = parseFloat(rawThreshold);
+    const query =
+      Number.isFinite(savedThreshold) && savedThreshold >= 0 && savedThreshold <= 1
+        ? `?confidence=${savedThreshold}`
+        : "";
+
+    const response = await fetch(`${API_BASE_URL}/predict${query}`, {
       method: "POST",
       body: formData,
     });

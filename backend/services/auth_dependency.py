@@ -11,6 +11,7 @@ Hỗ trợ đồng bộ với kiến trúc xác thực hợp nhất của Fronte
 """
 
 import json
+import os
 import re
 import urllib.request
 import urllib.error
@@ -25,6 +26,11 @@ except ImportError:
 
 LOCAL_UID_PATTERN = re.compile(r"^(local_[a-zA-Z0-9_]+|usr_[a-zA-Z0-9_]+)$")
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _is_local_auth_fallback_enabled() -> bool:
+    """Chỉ cho phép Local Auth Fallback khi bật tường minh ALLOW_LOCAL_AUTH_FALLBACK=true (dev/test)."""
+    return os.getenv("ALLOW_LOCAL_AUTH_FALLBACK", "false").strip().lower() in {"1", "true", "yes", "on"}
 
 
 @dataclass(frozen=True)
@@ -116,8 +122,13 @@ async def get_authenticated_user(
             detail="Phiên đăng nhập Firebase đã hết hạn hoặc token không hợp lệ. Vui lòng đăng nhập lại.",
         )
 
-    # 2. Hỗ trợ Local Auth Fallback (đồng bộ với frontend/src/utils/authService.js)
+    # 2. Hỗ trợ Local Auth Fallback (chỉ bật khi ALLOW_LOCAL_AUTH_FALLBACK=true ở môi trường dev/test)
     if (x_auth_mode or "").lower() == "local":
+        if not _is_local_auth_fallback_enabled():
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Chế độ xác thực cục bộ (Local Auth Fallback) đang bị tắt trên máy chủ.",
+            )
         uid = (x_user_uid or "").strip()
         email = (x_user_email or "").strip().lower()
 

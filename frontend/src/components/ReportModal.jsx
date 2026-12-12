@@ -20,19 +20,20 @@ import {
 import { auth, db } from "../firebase";
 
 /**
- * Danh mục các loại rác thường gặp gợi ý cho người dùng khi báo cáo.
+ * Danh mục 10 lớp rác thực tế khớp với mô hình YOLOv8s-cls (backend/weights/best.pt)
+ * và SYSTEM_WASTE_CLASSES trong AdminDashboard.jsx.
  */
 const WASTE_OPTIONS = [
-  { id: "Chai nhựa PET", name: "Chai nhựa PET / Thân chai nước", category: "RECYCLABLE" },
-  { id: "Lon nhôm kim loại", name: "Lon nhôm / Lon nước ngọt kim loại", category: "RECYCLABLE" },
-  { id: "Thùng carton", name: "Thùng bìa carton / Giấy báo", category: "RECYCLABLE" },
-  { id: "Chai thủy tinh", name: "Chai / Lọ thủy tinh trong suốt", category: "RECYCLABLE" },
-  { id: "Túi nilon bẩn", name: "Túi nilon / Màng bọc thực phẩm", category: "NON_RECYCLABLE" },
-  { id: "Hộp xốp dính dầu", name: "Hộp xốp / Ly nhựa 1 lần dính bẩn", category: "NON_RECYCLABLE" },
-  { id: "Ống hút nhựa", name: "Ống hút / Muỗng dĩa nhựa 1 lần", category: "NON_RECYCLABLE" },
-  { id: "Pin các loại", name: "Pin tiểu / Pin cúc áo / Pin sạc", category: "HAZARDOUS" },
-  { id: "Bóng đèn hỏng", name: "Bóng đèn huỳnh quang / Thủy ngân", category: "HAZARDOUS" },
-  { id: "Chai lọ hóa chất", name: "Bình xịt / Chai lọ đựng hóa chất độc", category: "HAZARDOUS" },
+  { id: "cardboard", name: "Bìa / Thùng Carton", category: "RECYCLABLE" },
+  { id: "glass", name: "Chai Lọ Thủy Tinh", category: "RECYCLABLE" },
+  { id: "metal", name: "Đồ Kim Loại / Lon", category: "RECYCLABLE" },
+  { id: "paper", name: "Giấy Báo / Giấy In", category: "RECYCLABLE" },
+  { id: "plastic", name: "Đồ Nhựa Tái Chế (PET/HDPE)", category: "RECYCLABLE" },
+  { id: "biological", name: "Rác Hữu Cơ / Thực Phẩm", category: "NON_RECYCLABLE" },
+  { id: "clothes", name: "Quần Áo / Vải Vóc Cũ", category: "NON_RECYCLABLE" },
+  { id: "shoes", name: "Giày Dép Cũ", category: "NON_RECYCLABLE" },
+  { id: "trash", name: "Rác Sinh Hoạt Chung", category: "NON_RECYCLABLE" },
+  { id: "battery", name: "Pin Gia Dụng (AA/AAA/Cúc áo)", category: "HAZARDOUS" },
 ];
 
 /**
@@ -137,7 +138,17 @@ export default function ReportModal({ isOpen, onClose, currentResult, imagePrevi
 
             <div className="form-group">
               <label>3. Loại rác thực tế theo bạn là gì?</label>
-              <select value={correctClass} onChange={(e) => setCorrectClass(e.target.value)}>
+              <select
+                value={correctClass}
+                onChange={(e) => {
+                  const selectedName = e.target.value;
+                  setCorrectClass(selectedName);
+                  const matched = WASTE_OPTIONS.find((opt) => opt.name === selectedName);
+                  if (matched) {
+                    setCorrectCategory(matched.category);
+                  }
+                }}
+              >
                 <option value="">-- Chọn loại rác chuẩn xác --</option>
                 {WASTE_OPTIONS.map((opt) => (
                   <option key={opt.id} value={opt.name}>
