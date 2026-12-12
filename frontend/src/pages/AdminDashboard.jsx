@@ -6,10 +6,10 @@ import {
   doc,
   updateDoc,
   deleteDoc,
-  query,
-  orderBy,
+  getDocsFromServer,
+  serverTimestamp,
 } from "firebase/firestore";
-import { db } from "../firebase";
+import { auth, db } from "../firebase";
 import {
   LayoutDashboard,
   Users,
@@ -147,6 +147,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
   // Dữ liệu quản trị
   const [usersList, setUsersList] = useState([]);
   const [reports, setReports] = useState([]);
+  const [reviewingReport, setReviewingReport] = useState(false);
   const [editingProfile, setEditingProfile] = useState(null);
   const [savingProfile, setSavingProfile] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -206,7 +207,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
     }
   };
 
-  // Tải dữ liệu thật từ Firestore + LocalStorage
+  // Tải dữ liệu từ Firestore
   const loadAdminData = async () => {
     setLoading(true);
     try {
@@ -232,44 +233,15 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
         console.warn("Không thể tải danh sách hồ sơ:", error);
       }
 
-      // 2. Tải báo cáo phản hồi AI (misclassifications)
-      const mergedReports = [];
-      const seenReportIds = new Set();
-
-      if (db) {
-        try {
-          const q = query(collection(db, "misclassifications"), orderBy("serverTimestamp", "desc"));
-          const snap = await getDocs(q);
-          snap.docs.forEach((d) => {
-            seenReportIds.add(d.id);
-            mergedReports.push({ id: d.id, ...d.data(), fromFirestore: true });
-          });
-        } catch {
-          try {
-            const snap = await getDocs(collection(db, "misclassifications"));
-            snap.docs.forEach((d) => {
-              seenReportIds.add(d.id);
-              mergedReports.push({ id: d.id, ...d.data(), fromFirestore: true });
-            });
-          } catch {
-            // ignore
-          }
-        }
-      }
-
       try {
-        const localReports = JSON.parse(localStorage.getItem("ecosort_feedback_reports") || "[]");
-        if (Array.isArray(localReports)) {
-          localReports.forEach((r) => {
-            if (r?.id && !seenReportIds.has(r.id)) {
-              mergedReports.push(r);
-            }
-          });
-        }
-      } catch {
-        // ignore
+        // Truy vấn cả báo cáo cũ thiếu serverTimestamp.
+        const snapshot = await getDocsFromServer(collection(db, "misclassifications"));
+        const entries = snapshot.docs.map((entry) => ({ ...entry.data(), id: entry.id }));
+        entries.sort((a, b) => (b.serverTimestamp?.seconds ?? 0) - (a.serverTimestamp?.seconds ?? 0));
+        setReports(entries);
+      } catch (error) {
+        showToast(`Không thể tải báo cáo: ${error.code || error.message}`);
       }
-      setReports(mergedReports);
     } finally {
       setLoading(false);
     }
@@ -346,47 +318,42 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
 
   // Duyệt / Từ chối báo cáo nhận diện sai
   const handleUpdateReportStatus = async (report, nextStatus) => {
-    const updated = reports.map((r) =>
-      r.id === report.id ? { ...r, status: nextStatus, reviewedBy: user?.email || "admin@ecosort.ai" } : r
-    );
-    setReports(updated);
-    localStorage.setItem("ecosort_feedback_reports", JSON.stringify(updated));
+    const reviewedByUid = auth.currentUser?.uid;
+    if (reviewingReport || !reviewedByUid || reviewedByUid !== user?.uid) return;
 
-    if (db && report.fromFirestore) {
-      try {
-        await updateDoc(doc(db, "misclassifications", report.id), {
-          status: nextStatus,
-          reviewedBy: user?.email || "admin@ecosort.ai",
-        });
-      } catch {
-        // ignore
-      }
+    setReviewingReport(true);
+    try {
+      await updateDoc(doc(db, "misclassifications", report.id), {
+        status: nextStatus,
+        reviewedByUid,
+        reviewedAt: serverTimestamp(),
+      });
+      setReports((current) => current.map((entry) =>
+        entry.id === report.id ? { ...entry, status: nextStatus, reviewedByUid } : entry
+      ));
+      showToast(nextStatus === "APPROVED" ? "Đã duyệt báo cáo." : "Đã đánh dấu từ chối báo cáo.");
+    } catch (error) {
+      showToast(`Không thể cập nhật báo cáo: ${error.code || error.message}`);
+    } finally {
+      setReviewingReport(false);
     }
-    showToast(nextStatus === "APPROVED" ? "Đã duyệt mẫu vào tập dữ liệu Retrain YOLOv8." : "Đã đánh dấu từ chối báo cáo.");
   };
 
-  // Xóa báo cáo
-  const handleDeleteReport = async (report) => {
-    const updated = reports.filter((r) => r.id !== report.id);
-    setReports(updated);
-    localStorage.setItem("ecosort_feedback_reports", JSON.stringify(updated));
-
-    if (db && report.fromFirestore) {
-      try {
-        await deleteDoc(doc(db, "misclassifications", report.id));
-      } catch {
-        // ignore
-      }
-    }
-    showToast("Đã xóa báo cáo phản hồi.");
-  };
-
-  // Xuất file JSON dữ liệu Retrain Active Learning
+  // Xuất danh sách mẫu đã duyệt phục vụ chuẩn bị dữ liệu huấn luyện.
   const handleExportRetrainJSON = () => {
-    const approved = reports.filter((r) => r.status === "APPROVED");
+    const approved = reports.filter((r) => r.status === "APPROVED").map((report) => ({
+      id: report.id,
+      predictedClass: report.predictedClass ?? null,
+      predictedType: report.predictedType ?? null,
+      confidence: report.confidence ?? null,
+      reason: report.reason ?? null,
+      suggestedClass: report.suggestedClass ?? null,
+      suggestedCategory: report.suggestedCategory ?? null,
+      userNote: report.userNote ?? null,
+      status: report.status,
+    }));
     const payload = {
       exported_at: new Date().toISOString(),
-      exported_by: user?.email || "admin@ecosort.ai",
       model: "YOLOv8s-cls-10class",
       total_approved_samples: approved.length,
       samples: approved,
@@ -998,6 +965,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                     <div>
                       <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginBottom: "0.3rem" }}>
                         <span style={{ fontWeight: 700, color: "#dc2626" }}>AI đoán: {r.predictedClass || "N/A"}</span>
+                        {Number.isFinite(r.confidence) && <span>{r.confidence}% tin cậy</span>}
                         <span style={{ color: "#94a3b8" }}>→</span>
                         <span style={{ fontWeight: 700, color: "#059669" }}>Đề xuất: {r.suggestedClass || "N/A"}</span>
                         <span
@@ -1021,6 +989,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                     <div style={{ display: "flex", gap: "0.45rem" }}>
                       <button
                         type="button"
+                        disabled={reviewingReport}
                         onClick={() => handleUpdateReportStatus(r, "APPROVED")}
                         style={{
                           padding: "0.45rem 0.75rem",
@@ -1040,6 +1009,7 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                       </button>
                       <button
                         type="button"
+                        disabled={reviewingReport}
                         onClick={() => handleUpdateReportStatus(r, "REJECTED")}
                         style={{
                           padding: "0.45rem 0.75rem",
@@ -1056,21 +1026,6 @@ export default function AdminDashboard({ user, defaultTab = "overview" }) {
                         }}
                       >
                         <XCircle size={14} /> Từ chối
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteReport(r)}
-                        style={{
-                          padding: "0.45rem 0.65rem",
-                          borderRadius: "8px",
-                          border: "1px solid #e2e8f0",
-                          background: "#ffffff",
-                          color: "#64748b",
-                          cursor: "pointer",
-                        }}
-                        title="Xóa báo cáo"
-                      >
-                        <Trash2 size={14} />
                       </button>
                     </div>
                   </div>

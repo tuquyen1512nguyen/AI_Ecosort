@@ -595,7 +595,7 @@ stopSpeaking();
               style={{ width: "100%", justifyContent: "center", borderRadius: "12px", padding: "10px" }}
             >
               <Flag size={15} />
-              <span>AI nhận diện sai? Báo cáo để cải thiện (+5 pts)</span>
+              <span>AI nhận diện sai? Báo cáo để cải thiện</span>
             </button>
 
             {/* Post-scan Action buttons */}

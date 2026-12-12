@@ -75,3 +75,33 @@ Ghi nhận cho Phần 5: PR #15 đã merge, giữ SHA, review **NHÓM BỔ SUNG*
 ### Kiểm tra bổ sung trước khi tạo ba commit
 
 Ngày 12/12/2026, lúc 16:43 (UTC+7), chạy lại bộ rules trên Auth/Firestore Emulator. Exit 0, 45/45 ca đạt (28 hồ sơ, 13 báo sai, 4 lịch sử). Năm ca bổ sung nhận permission-denied như dự kiến: owner sửa uid, createdAt hoặc ecoPoints; Admin đặt role hoặc status ngoài danh sách cho phép.
+
+## Nhánh 3 — Gửi và kiểm duyệt báo cáo sai
+
+- Nhánh `codex/fix-misclassification-flow`, SHA nền `ceeff9cc4903e2ffa9c6e3616cdde613f905642c` (merge PR #16). Kiểm thử trên worktree của nhánh với bản sửa chưa commit. Rules và cấu hình Emulator giữ nguyên từ nhánh 2.
+- Chạy ngày 12/12/2026, khoảng 16:52–16:57 (UTC+7). Hồi quy Playwright cuối bắt đầu lúc 16:56:40. Vite của nhánh chạy với `VITE_USE_FIREBASE_EMULATORS=1` tại cổng 5174 và gọi API thử nghiệm cổng 8000. Auth/Firestore Emulator cổng 9099/8080, project `demo-ecosort-history`. Seed Admin qua Firebase Admin SDK trong project Emulator, với trạng thái `Hoạt động`.
+
+| Lệnh hoặc bộ kiểm tra | Exit code | Kết quả |
+| --- | ---: | --- |
+| `npm ci` trong `frontend/` ở worktree sạch | 0 | Cài thành công. npm báo 12 lỗ hổng (1 low, 2 moderate, 8 high, 1 critical). |
+| `npm run build` trong `frontend/`, chạy lại sau thay đổi cuối | 0 | Vite cảnh báo chunk lớn hơn 500 kB. |
+| `node --test frontend/tests/history.rules.test.mjs frontend/tests/user-and-report.rules.test.mjs`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080` | 0 | 45/45, 0 trượt. |
+| `node evidence/part4-fixes/verify-misclassification.cjs` | 0 | 5/5, gồm khách/local, gửi đúng schema, Admin duyệt và xuất JSON, từ chối, và hai lần ghi bị Firestore từ chối khi thu hồi quyền. |
+| `node evidence/part1/verify-browser.cjs` | 0 | 5/5. Tổng lượt ở Lịch sử, Thống kê và Hồ sơ cùng là 2. |
+| `node evidence/part4-fixes/verify-user-rules.cjs` | 0 | 3/3, gồm phục hồi hồ sơ, vị trí và quản trị. |
+| `python -X utf8 backend/test_backend_e2e.py` | 0 | 6/6. |
+| `python -X utf8 backend/tests/test_location_api.py` | 0 | 9/9. SDK cảnh báo về hỗ trợ Python 3.10. |
+
+Hai script hồi quy Playwright ở bảng được nạp qua wrapper kiểm thử cục bộ, chỉ thay cổng Vite từ 5173 sang 5174 và dùng email ngẫu nhiên cho A/B của Phần 1 để giữ cách ly dữ liệu. Backend chạy source từ worktree này khi kiểm thử E2E và vị trí, dùng lại venv kiểm thử. Kiểm tra build theo từng SHA commit thực hiện sau khi duyệt commit.
+
+Đã đọc lại document từ Firestore sau khi gửi, duyệt và từ chối. Báo cáo thiếu `serverTimestamp` vẫn hiện. JSON chứa đúng danh sách trường đã kiểm. Khi quyền Admin bị thu hồi, cả hai thao tác báo `Không thể cập nhật báo cáo: permission-denied`, Firestore và giao diện giữ trạng thái `REJECTED`. Nút xóa đã bỏ có chủ đích.
+
+Lần Playwright đầu exit 1, 1/5. Lỗi nút gửi cho khách: `AssertionError [ERR_ASSERTION]: Expected values to be strictly equal: false !== true`. Bước chuyển Admin gặp `locator.click: Timeout 15000ms exceeded.` vì test chưa đóng modal, hai bước sau thiếu dữ liệu từ bước Admin. Lần thứ hai exit 1: `locator.waitFor: Timeout 15000ms exceeded.` khi chờ báo cáo cũ; import `getDocsFromServer` và `serverTimestamp` chưa được cập nhật. Sau khi sửa và chạy lại toàn bộ, kết quả cuối như bảng.
+
+Dữ liệu ở collection cũ `reports` giữ nguyên. Quy trình publish Console chỉ thực hiện sau khi nhánh 2 và 3 đã merge và Playwright báo sai đạt trên bản tích hợp với Emulator.
+
+### Kiểm tra sau khi duyệt diff nhánh 3
+
+- Ngày 12/12/2026, khoảng 17:04 (UTC+7), trên SHA nền ceeff9c và bản sửa được duyệt trước commit. Chạy `node evidence/part4-fixes/verify-misclassification.cjs` trên Emulator: exit 0, 6/6, 0 trượt.
+- Gửi báo cáo mà không đổi lý do hay danh mục thành công. Firestore lưu `reason: wrong_item`, `suggestedClass: Chưa nêu`, `suggestedCategory: RECYCLABLE` và `status: PENDING`. Nút Đóng trên màn hình thành công đóng modal.
+- Ảnh kiểm thử cho 99.94% ở trang Quét, Firestore lưu số 99.94 và giao diện Admin hiển thị 99.94%. Backend đã đổi xác suất sang phần trăm trước khi trả API. Nút mở báo sai đã bỏ chữ cộng 5 điểm.
