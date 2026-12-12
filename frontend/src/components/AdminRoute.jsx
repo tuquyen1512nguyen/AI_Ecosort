@@ -1,6 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
-import { ShieldAlert, ArrowLeft, LogIn, Crown } from "lucide-react";
+import { ShieldAlert, ArrowLeft, LogIn } from "lucide-react";
 import { isAdminUser } from "../utils/authRoles";
 
 /**
@@ -8,11 +8,6 @@ import { isAdminUser } from "../utils/authRoles";
  */
 export default function AdminRoute({ user, children }) {
   const isAdmin = isAdminUser(user);
-
-  const handleEnableDemoAdmin = () => {
-    localStorage.setItem("ecosort_current_role", "admin");
-    window.location.reload();
-  };
 
   if (!isAdmin) {
     return (
@@ -98,26 +93,6 @@ export default function AdminRoute({ user, children }) {
               </Link>
             )}
 
-            <button
-              type="button"
-              onClick={handleEnableDemoAdmin}
-              style={{
-                padding: "0.65rem 1.15rem",
-                background: "#ecfdf5",
-                border: "1px solid #a7f3d0",
-                color: "#047857",
-                borderRadius: "10px",
-                fontSize: "0.88rem",
-                display: "inline-flex",
-                alignItems: "center",
-                gap: "0.4rem",
-                cursor: "pointer",
-                fontWeight: 600,
-              }}
-            >
-              <Crown size={16} />
-              Bật Quyền Admin (Demo)
-            </button>
           </div>
         </div>
       </div>

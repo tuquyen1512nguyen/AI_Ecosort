@@ -1,3 +1,5 @@
+import { auth } from "../firebase";
+
 /**
  * Tiện ích Xác định Phân Quyền Người Dùng (Role-Based Access Control - RBAC)
  * Hệ Thống EcoSort AI
@@ -8,53 +10,14 @@
  * 3. "admin"  : Quản trị viên hệ thống (Toàn quyền + Quản trị AI, Quản lý tài khoản, Active Learning)
  */
 
-// Danh sách email mặc định có quyền Quản trị viên
-export const DEFAULT_ADMIN_EMAILS = [
-  "admin@ecosort.ai",
-  "admin@gmail.com",
-  "trunghieu.iot@gmail.com",
-  "huong.admin@ecosort.ai",
-];
-
 /**
  * Kiểm tra xem người dùng hiện tại có phải là Admin hay không
  * @param {object|null} user - Đối tượng user từ Firebase Auth
  * @returns {boolean}
  */
 export function isAdminUser(user) {
-  if (!user) return false;
-
-  // 1. Kiểm tra email trong danh sách admin mặc định
-  const email = (user.email || "").toLowerCase().trim();
-  if (DEFAULT_ADMIN_EMAILS.includes(email) || email.endsWith("@ecosort.ai")) {
-    return true;
-  }
-
-  // 2. Kiểm tra thuộc tính role gắn trực tiếp trên đối tượng user
-  if (user.role === "admin") {
-    return true;
-  }
-
-  // 3. Kiểm tra danh sách người dùng quản trị được lưu trong LocalStorage
-  try {
-    const localUsers = JSON.parse(localStorage.getItem("ecosort_admin_users") || "[]");
-    const matched = localUsers.find(
-      (u) => (u.uid && u.uid === user.uid) || (u.email && u.email.toLowerCase() === email)
-    );
-    if (matched && matched.role === "admin") {
-      return true;
-    }
-  } catch (err) {
-    console.warn("Lỗi kiểm tra ecosort_admin_users:", err);
-  }
-
-  // 4. Kiểm tra ghi đè quyền mô phỏng trong LocalStorage (hỗ trợ kiểm thử đồ án)
-  const simulatedRole = localStorage.getItem("ecosort_current_role");
-  if (simulatedRole === "admin") {
-    return true;
-  }
-
-  return false;
+  return Boolean(user && auth.currentUser?.uid === user.uid
+    && user.role === "admin" && user.status !== "locked");
 }
 
 /**
